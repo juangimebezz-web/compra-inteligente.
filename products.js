@@ -2,6 +2,7 @@
 window.PRODUCTS = [
   {
     id: "kit-herramientas-46",
+    featured: true,
     name: "Set de herramientas de 46 piezas",
     category: "Herramientas",
     description: "Kit de llaves tubo y accesorios en estuche. Una opción práctica para tener herramientas básicas en casa.",
@@ -13,6 +14,7 @@ window.PRODUCTS = [
   },
   {
     id: "gadnic-cp160",
+    featured: true,
     name: "Cortadora de pelo Gadnic CP160 con pantalla LCD",
     category: "Cuidado personal",
     description: "Cortadora inalámbrica con batería de litio de 1500 mAh, motor de 6500 RPM y hasta 3 horas de uso. Incluye peines guía, cable USB, aceite y cepillo.",
