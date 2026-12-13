@@ -10,5 +10,16 @@ window.PRODUCTS = [
     symbol: "🔧",
     image: "https://acdn-us.mitiendanube.com/stores/006/281/009/products/2406141723429390-d-5beac5c4ffc2663e2f17544287606786-1024-1024.webp",
     affiliateUrl: "https://meli.la/1Z3pKZD"
+  },
+  {
+    id: "gadnic-cp160",
+    name: "Cortadora de pelo Gadnic CP160 con pantalla LCD",
+    category: "Cuidado personal",
+    description: "Cortadora inalámbrica con batería de litio de 1500 mAh, motor de 6500 RPM y hasta 3 horas de uso. Incluye peines guía, cable USB, aceite y cepillo.",
+    price: 32599,
+    currency: "ARS",
+    symbol: "✂️",
+    image: "https://d1blmgc4psac6k.cloudfront.net//1000x1000-CORTPE16-7.jpg",
+    affiliateUrl: "https://meli.la/2JffkTN"
   }
 ];
