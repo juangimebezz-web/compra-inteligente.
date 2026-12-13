@@ -33,7 +33,7 @@ window.PRODUCTS = [
     price: 1799000,
     currency: "ARS",
     symbol: "🚲",
-    image: "",
+    image: "https://valentinibikes.com.ar/wp-content/uploads/2026/06/988001-300x300.jpg",
     affiliateUrl: "https://meli.la/1kN5mfQ"
   },
   {
@@ -45,7 +45,7 @@ window.PRODUCTS = [
     price: 40200,
     currency: "ARS",
     symbol: "🏖️",
-    image: "",
+    image: "https://http2.mlstatic.com/D_NQ_NP_809500-MLA106682413064_022026-F.jpg",
     affiliateUrl: "https://meli.la/15ED3K6"
   },
   {
@@ -57,7 +57,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "🏖️",
-    image: "",
+    image: "https://http2.mlstatic.com/D_NQ_NP_809500-MLA106682413064_022026-F.jpg",
     affiliateUrl: "https://meli.la/2Yt8swn"
   }
 ];
