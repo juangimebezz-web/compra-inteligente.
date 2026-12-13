@@ -1,0 +1,75 @@
+const grid = document.getElementById("product-grid");
+const searchInput = document.getElementById("search-input");
+const categoryList = document.getElementById("category-list");
+const resultCount = document.getElementById("result-count");
+const emptyState = document.getElementById("empty-state");
+let activeCategory = "Todos";
+
+function formatPrice(product) {
+  return new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: product.currency || "ARS",
+    maximumFractionDigits: 0
+  }).format(product.price);
+}
+
+function renderProducts() {
+  const term = searchInput.value.trim().toLocaleLowerCase("es-AR");
+  const products = (window.PRODUCTS || []).filter(product => {
+    const matchesCategory = activeCategory === "Todos" || product.category === activeCategory;
+    const searchable = [product.name, product.description, product.category].join(" ").toLocaleLowerCase("es-AR");
+    return matchesCategory && searchable.includes(term);
+  });
+
+  resultCount.textContent = products.length === 1 ? "1 producto" : products.length + " productos";
+  emptyState.hidden = products.length !== 0;
+  grid.innerHTML = products.map(product => {
+    const safeName = escapeHtml(product.name);
+    const safeDescription = escapeHtml(product.description);
+    const safeCategory = escapeHtml(product.category);
+    const safeUrl = safeAffiliateUrl(product.affiliateUrl);
+    return `<article class="product-card">
+      <div class="product-visual">
+        <span class="product-category">${safeCategory}</span>
+        <span class="product-symbol" aria-hidden="true">${escapeHtml(product.symbol || "🛍️")}</span>
+      </div>
+      <div class="product-info">
+        <h3>${safeName}</h3>
+        <p class="product-description">${safeDescription}</p>
+        <p class="product-price">${formatPrice(product)}</p>
+        <a class="buy-button" href="${safeUrl}" target="_blank" rel="sponsored nofollow noopener">Ver en la tienda <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function safeAffiliateUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? escapeHtml(url.href) : "#";
+  } catch {
+    return "#";
+  }
+}
+
+searchInput.addEventListener("input", renderProducts);
+categoryList.addEventListener("click", event => {
+  const button = event.target.closest("button[data-category]");
+  if (!button) return;
+  activeCategory = button.dataset.category;
+  categoryList.querySelectorAll("button").forEach(item => {
+    const selected = item === button;
+    item.classList.toggle("active", selected);
+    item.setAttribute("aria-pressed", String(selected));
+  });
+  renderProducts();
+});
+
+document.getElementById("current-year").textContent = new Date().getFullYear();
+renderProducts();
