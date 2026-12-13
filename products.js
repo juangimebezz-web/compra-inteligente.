@@ -23,5 +23,41 @@ window.PRODUCTS = [
     symbol: "✂️",
     image: "https://d1blmgc4psac6k.cloudfront.net//1000x1000-CORTPE16-7.jpg",
     affiliateUrl: "https://meli.la/2JffkTN"
+  },
+  {
+    id: "valentini-nero-electrica-275",
+    featured: false,
+    name: "Bicicleta eléctrica Valentini Nero Series rodado 27,5",
+    category: "Movilidad",
+    description: "Bicicleta eléctrica con motor de 350 W y velocidad anunciada de hasta 32 km/h. Revisá autonomía, batería, garantía y condiciones de entrega en la publicación.",
+    price: 1799000,
+    currency: "ARS",
+    symbol: "🚲",
+    image: "",
+    affiliateUrl: "https://meli.la/1kN5mfQ"
+  },
+  {
+    id: "reposera-kto-negra",
+    featured: false,
+    name: "Silla reposera plegable KTO negra",
+    category: "Aire libre",
+    description: "Reposera plegable y liviana para descansar en el patio, jardín, camping o playa. Consultá medidas y capacidad de carga en la publicación.",
+    price: 40200,
+    currency: "ARS",
+    symbol: "🏖️",
+    image: "",
+    affiliateUrl: "https://meli.la/15ED3K6"
+  },
+  {
+    id: "reposera-kto-x4",
+    featured: false,
+    name: "Pack de 4 sillas reposeras plegables KTO",
+    category: "Aire libre",
+    description: "Pack de cuatro reposeras plegables KTO. Revisá color, medidas, capacidad de carga y contenido exacto del paquete en la publicación.",
+    price: null,
+    currency: "ARS",
+    symbol: "🏖️",
+    image: "",
+    affiliateUrl: "https://meli.la/2Yt8swn"
   }
 ];
