@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <meta name="description" content="Comprá Inteligente: productos útiles, recomendaciones claras y compras con información.">
+  <title>Comprá Inteligente | Elegí mejor</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="products.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Comprá Inteligente, inicio">
+      <span class="brand-mark">CI</span>
+      <span>Comprá <strong>Inteligente</strong></span>
+    </a>
+    <a class="header-link" href="#catalogo">Ver productos</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">COMPRAS CON MÁS CRITERIO</p>
+        <h1>Encontrá algo que <span>te sirva.</span></h1>
+        <p class="hero-description">Productos útiles para todos los días. Recomendaciones simples para ayudarte a elegir mejor.</p>
+        <a class="primary-button" href="#catalogo">Explorar productos <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-circle"></div>
+        <div class="art-card"><span>✓</span><div><b>Elegí mejor</b><small>Información clara</small></div></div>
+        <div class="art-spark">✳</div>
+      </div>
+    </section>
+
+    <section class="catalog-section" id="catalogo">
+      <div class="section-heading">
+        <div><p class="eyebrow">EL CATÁLOGO</p><h2>Productos destacados</h2></div>
+        <span class="result-count" id="result-count" aria-live="polite"></span>
+      </div>
+
+      <div class="catalog-tools">
+        <label class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input id="search-input" type="search" placeholder="¿Qué estás buscando?" autocomplete="off">
+        </label>
+        <div class="category-list" id="category-list" aria-label="Filtrar por categoría">
+          <button class="category-chip active" data-category="Todos" type="button">Todos</button>
+          <button class="category-chip" data-category="Hogar" type="button">Hogar</button>
+          <button class="category-chip" data-category="Herramientas" type="button">Herramientas</button>
+          <button class="category-chip" data-category="Tecnología" type="button">Tecnología</button>
+        </div>
+      </div>
+
+      <div class="product-grid" id="product-grid"></div>
+      <p class="empty-state" id="empty-state" hidden>No encontramos productos con esa búsqueda. Probá con otra palabra.</p>
+    </section>
+
+    <section class="trust-strip">
+      <div><span class="trust-icon">◎</span><p><strong>Recomendaciones claras</strong><small>Información fácil de consultar.</small></p></div>
+      <div><span class="trust-icon">↗</span><p><strong>Compra en el sitio vendedor</strong><small>El pago se realiza en la tienda.</small></p></div>
+      <div><span class="trust-icon">♡</span><p><strong>Elegí a tu manera</strong><small>Compará y decidí sin apuro.</small></p></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="#"><span class="brand-mark">CI</span><span>Comprá <strong>Inteligente</strong></span></a>
+    <p>Una guía para descubrir productos útiles.</p>
+    <p class="disclosure">Aviso: algunos enlaces de esta página son enlaces de afiliado. Si comprás a través de ellos, podemos recibir una comisión sin costo adicional para vos. Los precios y la disponibilidad pueden cambiar; verificá los datos en la tienda antes de comprar.</p>
+    <small>© <span id="current-year"></span> Comprá Inteligente</small>
+  </footer>
+</body>
+</html>
