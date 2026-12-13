@@ -37,7 +37,7 @@ h2{font-size:clamp(26px,4vw,35px);letter-spacing:-1.3px;color:var(--navy);margin
 .product-card{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:white;transition:transform .18s,box-shadow .18s}
 .product-card:hover{transform:translateY(-3px);box-shadow:0 12px 30px #102a4310}
 .product-visual{height:190px;background:linear-gradient(145deg,#eff7f6,#e2eeed);display:grid;place-items:center;position:relative}
-.product-symbol{width:104px;height:104px;border-radius:28px;background:white;display:grid;place-items:center;font-size:48px;box-shadow:0 12px 30px #102a4312}
+.product-symbol{width:104px;height:104px;border-radius:28px;background:white;display:grid;place-items:center;font-size:48px;box-shadow:0 12px 30px #102a4312}.product-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:12px;background:#fff}
 .product-category{position:absolute;left:13px;top:13px;background:#ffffffdf;color:var(--blue);padding:7px 10px;border-radius:99px;font-size:10px;font-weight:750}
 .product-info{padding:18px}
 .product-info h3{font-size:15px;line-height:1.4;color:var(--navy);margin:0 0 9px}
