@@ -13,17 +13,8 @@ function formatPrice(product) {
   }).format(product.price);
 }
 
-function renderProducts() {
-  const term = searchInput.value.trim().toLocaleLowerCase("es-AR");
-  const products = (window.PRODUCTS || []).filter(product => {
-    const matchesCategory = activeCategory === "Todos" || product.category === activeCategory;
-    const searchable = [product.name, product.description, product.category].join(" ").toLocaleLowerCase("es-AR");
-    return matchesCategory && searchable.includes(term);
-  });
-
-  resultCount.textContent = products.length === 1 ? "1 producto" : products.length + " productos";
-  emptyState.hidden = products.length !== 0;
-  grid.innerHTML = products.map(product => {
+function productCards(products) {
+  return products.map(product => {
     const safeName = escapeHtml(product.name);
     const safeDescription = escapeHtml(product.description);
     const safeCategory = escapeHtml(product.category);
@@ -45,6 +36,23 @@ function renderProducts() {
   }).join("");
 }
 
+function renderProducts() {
+  const term = searchInput.value.trim().toLocaleLowerCase("es-AR");
+  const allProducts = window.PRODUCTS || [];
+  const featuredGrid = document.getElementById("featured-grid");
+  if (featuredGrid) {
+    featuredGrid.innerHTML = productCards(allProducts.filter(product => product.featured));
+  }
+  const products = allProducts.filter(product => {
+    const matchesCategory = activeCategory === "Todos" || product.category === activeCategory;
+    const searchable = [product.name, product.description, product.category].join(" ").toLocaleLowerCase("es-AR");
+    return matchesCategory && searchable.includes(term);
+  });
+
+  resultCount.textContent = products.length === 1 ? "1 producto" : products.length + " productos";
+  emptyState.hidden = products.length !== 0;
+  grid.innerHTML = productCards(products);
+}
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
