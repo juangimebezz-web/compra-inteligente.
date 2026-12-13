@@ -59,5 +59,41 @@ window.PRODUCTS = [
     symbol: "🏖️",
     image: "https://http2.mlstatic.com/D_NQ_NP_809500-MLA106682413064_022026-F.jpg",
     affiliateUrl: "https://meli.la/2Yt8swn"
+  },
+  {
+    id: "ventilador-exahome-3-en-1",
+    featured: false,
+    name: "Ventilador Exahome 3 en 1 de pie, pared y turbo",
+    category: "Ventilación",
+    description: "Ventilador Exahome de 18 pulgadas con tres velocidades, tres aspas metálicas y cabezal oscilante. Puede utilizarse de pie, en pared o como turbo de mesa. Potencia de referencia: 75 W.",
+    price: 61740,
+    currency: "ARS",
+    symbol: "🌀",
+    image: "https://images.fravega.com/f1000/a71e01fb0b31a6c4427b9a44445cb547.jpg",
+    affiliateUrl: "https://meli.la/27n3kUa"
+  },
+  {
+    id: "ventilador-gadnic-aero-vnt318",
+    featured: false,
+    name: "Ventilador Gadnic Aero VNT318 18 pulgadas 3 en 1",
+    category: "Ventilación",
+    description: "Ventilador Gadnic de 18 pulgadas con tres velocidades, tres aspas metálicas y cabezal oscilante. Se puede usar de pie, piso o pared. Potencia indicada por el fabricante: 100 W.",
+    price: 82749,
+    currency: "ARS",
+    symbol: "🌀",
+    image: "https://d1blmgc4psac6k.cloudfront.net//1000x1000-VENTUR12.jpg",
+    affiliateUrl: "https://meli.la/2VhXT3U"
+  },
+  {
+    id: "secaplatos-kunst-kuche-ksp05",
+    featured: false,
+    name: "Secaplatos Kunst & Küche KSP-05 de 2 niveles negro",
+    category: "Cocina",
+    description: "Escurridor de acero inoxidable de dos niveles con cubiertero, espacio para vasos y drenaje giratorio de 360°. Medidas aproximadas: 42,5 × 30 × 30 cm; capacidad superior para 13 platos.",
+    price: 28709,
+    currency: "ARS",
+    symbol: "🍽️",
+    image: "",
+    affiliateUrl: "https://meli.la/2Gf9TPn"
   }
 ];
