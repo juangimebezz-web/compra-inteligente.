@@ -36,6 +36,18 @@ function productCards(products) {
   }).join("");
 }
 
+function renderCategoryFilters() {
+  const categories = [...new Set((window.PRODUCTS || [])
+    .map(product => String(product.category || "").trim())
+    .filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "es-AR"));
+  const buttons = ["Todos", ...categories].map(category => {
+    const active = category === activeCategory;
+    return `<button class="category-chip${active ? " active" : ""}" data-category="${escapeHtml(category)}" type="button" aria-pressed="${active}">${escapeHtml(category)}</button>`;
+  });
+  categoryList.innerHTML = buttons.join("");
+}
+
 function renderProducts() {
   const term = searchInput.value.trim().toLocaleLowerCase("es-AR");
   const allProducts = window.PRODUCTS || [];
@@ -77,6 +89,7 @@ function safeAffiliateUrl(value) {
   }
 }
 
+renderCategoryFilters();
 searchInput.addEventListener("input", renderProducts);
 categoryList.addEventListener("click", event => {
   const button = event.target.closest("button[data-category]");
