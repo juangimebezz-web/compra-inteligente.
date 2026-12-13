@@ -8,6 +8,7 @@ window.PRODUCTS = [
     price: 9990,
     currency: "ARS",
     symbol: "🔧",
+    image: "https://acdn-us.mitiendanube.com/stores/006/281/009/products/2406141723429390-d-5beac5c4ffc2663e2f17544287606786-1024-1024.webp",
     affiliateUrl: "https://meli.la/1Z3pKZD"
   }
 ];
