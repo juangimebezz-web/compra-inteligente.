@@ -28,10 +28,12 @@ function renderProducts() {
     const safeDescription = escapeHtml(product.description);
     const safeCategory = escapeHtml(product.category);
     const safeUrl = safeAffiliateUrl(product.affiliateUrl);
+    const safeImage = safeImageUrl(product.image);
     return `<article class="product-card">
       <div class="product-visual">
         <span class="product-category">${safeCategory}</span>
         <span class="product-symbol" aria-hidden="true">${escapeHtml(product.symbol || "🛍️")}</span>
+        ${safeImage ? `<img class="product-photo" src="${safeImage}" alt="${safeName}" loading="lazy" onerror="this.hidden=true">` : ""}
       </div>
       <div class="product-info">
         <h3>${safeName}</h3>
@@ -47,6 +49,15 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
+}
+
+function safeImageUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? escapeHtml(url.href) : "";
+  } catch {
+    return "";
+  }
 }
 
 function safeAffiliateUrl(value) {
