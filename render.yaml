@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: compra-inteligente-catalog-api
+    runtime: python
+    plan: free
+    region: ohio
+    rootDir: api
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: CORS_ORIGIN
+        value: https://compra-inteligente-zy8p.onrender.com
