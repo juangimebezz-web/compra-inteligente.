@@ -62,6 +62,20 @@ def search_catalog():
             headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
             timeout=12,
         )
+        if response.status_code == 401:
+            # A token can be revoked before its advertised expiry. Retry exactly once.
+            try:
+                access_token = get_access_token(force_refresh=True)
+            except RuntimeError:
+                return jsonify({
+                    "error": "La sesión de Mercado Libre venció o fue revocada. Volvé a conectar la cuenta e intentá nuevamente."
+                }), 503
+            response = requests.get(
+                ML_SEARCH_URL,
+                params=params,
+                headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
+                timeout=12,
+            )
         response.raise_for_status()
         payload = response.json()
     except requests.RequestException:
