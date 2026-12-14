@@ -33,9 +33,13 @@ def _required_env(name):
 
 
 def _admin_authorized():
+    """Return True/False, or None when admin credentials are not configured."""
     auth = request.authorization
-    expected_user = _required_env("OAUTH_ADMIN_USERNAME")
-    expected_password = _required_env("OAUTH_ADMIN_PASSWORD")
+    try:
+        expected_user = _required_env("OAUTH_ADMIN_USERNAME")
+        expected_password = _required_env("OAUTH_ADMIN_PASSWORD")
+    except RuntimeError:
+        return None
     return bool(
         auth
         and secrets.compare_digest(auth.username or "", expected_user)
@@ -43,11 +47,16 @@ def _admin_authorized():
     )
 
 
-def _unauthorized():
-    return ("Autenticación administrativa requerida.", 401, {
-        "WWW-Authenticate": 'Basic realm="Comprá Inteligente OAuth"',
-        "Cache-Control": "no-store",
-    })
+def _admin_response():
+    authorized = _admin_authorized()
+    if authorized is None:
+        return ({"error": "La protección administrativa no está configurada."}, 503, {"Cache-Control": "no-store"})
+    if not authorized:
+        return ("Autenticación administrativa requerida.", 401, {
+            "WWW-Authenticate": 'Basic realm="Comprá Inteligente OAuth"',
+            "Cache-Control": "no-store",
+        })
+    return None
 
 
 def _db():
@@ -184,10 +193,14 @@ def refresh_access_token():
 
 @oauth_bp.get("/oauth/mercadolibre/start")
 def start_oauth():
-    if not _admin_authorized():
-        return _unauthorized()
-    app_id = _required_env("ML_APP_ID")
-    redirect_uri = _required_env("ML_REDIRECT_URI")
+    admin_error = _admin_response()
+    if admin_error:
+        return admin_error
+    try:
+        app_id = _required_env("ML_APP_ID")
+        redirect_uri = _required_env("ML_REDIRECT_URI")
+    except RuntimeError:
+        return {"error": "Falta completar la configuración de Mercado Libre."}, 503, {"Cache-Control": "no-store"}
     verifier = secrets.token_urlsafe(64)
     challenge = base64.urlsafe_b64encode(
         hashlib.sha256(verifier.encode("ascii")).digest()
@@ -233,10 +246,9 @@ def oauth_callback():
         }, headers={"Accept": "application/json"}, timeout=20)
         response.raise_for_status()
         _save_tokens(response.json())
-    except (requests.RequestException, ValueError, RuntimeError, psycopg.Error, InvalidToken):
+    except (requests.RequestException, ValueError, RuntimeError, psycopg.Error, InvalidToken, UnicodeError):
         current_app.logger.warning(
             "Mercado Libre OAuth exchange or secure token persistence failed.",
-            exc_info=True,
         )
         return "No se pudo completar y guardar la conexión con Mercado Libre. Revisá la configuración e intentá nuevamente.", 502
 
@@ -254,8 +266,9 @@ def oauth_callback():
 
 @oauth_bp.get("/oauth/mercadolibre/status")
 def oauth_status():
-    if not _admin_authorized():
-        return _unauthorized()
+    admin_error = _admin_response()
+    if admin_error:
+        return admin_error
     try:
         with _db() as conn:
             _ensure_table(conn)
