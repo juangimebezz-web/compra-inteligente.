@@ -173,7 +173,7 @@ def get_access_token(force_refresh=False):
                 return new_access_token
     except requests.RequestException as exc:
         raise RuntimeError("No se pudo renovar el acceso a Mercado Libre.") from exc
-    except (psycopg.Error, InvalidToken, UnicodeError) as exc:
+    except (psycopg.Error, InvalidToken, UnicodeError, ValueError) as exc:
         raise RuntimeError("No se pudo recuperar de forma segura el acceso a Mercado Libre.") from exc
 
 
