@@ -31,6 +31,24 @@ def _required_env(name):
     return value
 
 
+def _admin_authorized():
+    auth = request.authorization
+    expected_user = _required_env("OAUTH_ADMIN_USERNAME")
+    expected_password = _required_env("OAUTH_ADMIN_PASSWORD")
+    return bool(
+        auth
+        and secrets.compare_digest(auth.username or "", expected_user)
+        and secrets.compare_digest(auth.password or "", expected_password)
+    )
+
+
+def _unauthorized():
+    return ("Autenticación administrativa requerida.", 401, {
+        "WWW-Authenticate": 'Basic realm="Comprá Inteligente OAuth"',
+        "Cache-Control": "no-store",
+    })
+
+
 def _db():
     return psycopg.connect(_required_env("DATABASE_URL"))
 
@@ -134,6 +152,8 @@ def refresh_access_token():
 
 @oauth_bp.get("/oauth/mercadolibre/start")
 def start_oauth():
+    if not _admin_authorized():
+        return _unauthorized()
     app_id = _required_env("ML_APP_ID")
     redirect_uri = _required_env("ML_REDIRECT_URI")
     verifier = secrets.token_urlsafe(64)
@@ -202,6 +222,8 @@ def oauth_callback():
 
 @oauth_bp.get("/oauth/mercadolibre/status")
 def oauth_status():
+    if not _admin_authorized():
+        return _unauthorized()
     try:
         with _db() as conn:
             _ensure_table(conn)
