@@ -39,17 +39,17 @@ def search_catalog():
     cache_key = (query.casefold(), limit, offset, category)
     now = time.time()
 
-    with _cache_lock:
-        cached = _cache.get(cache_key)
-        if cached and now - cached["time"] < CACHE_SECONDS:
-            return jsonify(cached["data"])
-
     try:
         access_token = get_access_token()
     except RuntimeError:
         return jsonify({
             "error": "La conexión con Mercado Libre todavía no está disponible. Revisá la autorización e intentá nuevamente."
         }), 503
+
+    with _cache_lock:
+        cached = _cache.get(cache_key)
+        if cached and now - cached["time"] < CACHE_SECONDS:
+            return jsonify(cached["data"])
 
     params = {"q": query, "limit": limit, "offset": offset}
     if category:
@@ -65,7 +65,7 @@ def search_catalog():
         if response.status_code == 401:
             # A token can be revoked before its advertised expiry. Retry exactly once.
             try:
-                access_token = get_access_token(force_refresh=True)
+                access_token = get_access_token(force_refresh=True, rejected_access_token=access_token)
             except RuntimeError:
                 return jsonify({
                     "error": "La sesión de Mercado Libre venció o fue revocada. Volvé a conectar la cuenta e intentá nuevamente."
