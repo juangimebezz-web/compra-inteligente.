@@ -135,8 +135,8 @@ def _save_tokens(payload):
         ))
 
 
-def get_access_token(force_refresh=False):
-    """Return a usable token; refresh only near expiry and persist rotation atomically."""
+def get_access_token(force_refresh=False, rejected_access_token=None):
+    """Return a usable token; avoid duplicate refreshes after another request rotated it."""
     try:
         with _refresh_lock:
             with _db() as conn:
@@ -151,8 +151,12 @@ def get_access_token(force_refresh=False):
 
                 access_token_enc, refresh_token_enc, expires_at = row
                 now = datetime.now(timezone.utc)
+                current_access_token = _decrypt(access_token_enc)
+                if force_refresh and rejected_access_token and current_access_token != rejected_access_token:
+                    # Another request already rotated the rejected token while this one waited.
+                    return current_access_token
                 if not force_refresh and expires_at > now + timedelta(seconds=REFRESH_EARLY_SECONDS):
-                    return _decrypt(access_token_enc)
+                    return current_access_token
 
                 response = requests.post(ML_TOKEN_URL, data={
                     "grant_type": "refresh_token",
