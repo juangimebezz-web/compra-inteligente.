@@ -43,6 +43,19 @@ class CatalogSearchAuthorizationTests(unittest.TestCase):
         mock_get.assert_not_called()
 
 
+    @patch.object(catalog_app, "get_access_token", side_effect=RuntimeError("not connected"))
+    def test_cached_results_are_not_returned_without_valid_oauth(self, mock_access_token):
+        catalog_app._cache[("ventilador", 30, 0, "")] = {
+            "time": __import__("time").time(),
+            "data": {"results": [{"id": "cached-private-result"}]},
+        }
+
+        response = self.client.get("/api/catalog/search?q=ventilador")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("cached-private-result", response.get_data(as_text=True))
+        mock_access_token.assert_called_once_with()
+
     @patch.object(catalog_app, "get_access_token", side_effect=["old-access", "new-access"])
     @patch.object(catalog_app.requests, "get")
     def test_search_refreshes_once_after_upstream_401(self, mock_get, mock_access_token):
@@ -60,7 +73,7 @@ class CatalogSearchAuthorizationTests(unittest.TestCase):
         self.assertEqual(mock_get.call_args_list[0].kwargs["headers"]["Authorization"], "Bearer old-access")
         self.assertEqual(mock_get.call_args_list[1].kwargs["headers"]["Authorization"], "Bearer new-access")
         mock_access_token.assert_any_call()
-        mock_access_token.assert_any_call(force_refresh=True)
+        mock_access_token.assert_any_call(force_refresh=True, rejected_access_token="old-access")
         self.assertEqual(mock_access_token.call_count, 2)
 
 
