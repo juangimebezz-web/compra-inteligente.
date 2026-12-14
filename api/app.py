@@ -1,0 +1,96 @@
+import os
+import time
+from threading import Lock
+
+import requests
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app, resources={r"/api/*": {"origins": os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com")}})
+
+ML_SEARCH_URL = "https://api.mercadolibre.com/sites/MLA/search"
+CACHE_SECONDS = 60
+_cache = {}
+_cache_lock = Lock()
+
+
+@app.get("/health")
+def health():
+    return jsonify({"status": "ok", "service": "compra-inteligente-catalog-api"})
+
+
+@app.get("/api/catalog/search")
+def search_catalog():
+    query = (request.args.get("q") or "").strip()
+    if len(query) < 2:
+        return jsonify({"error": "Ingresá al menos 2 caracteres para buscar."}), 400
+
+    try:
+        limit = min(max(int(request.args.get("limit", 30)), 1), 50)
+        offset = min(max(int(request.args.get("offset", 0)), 0), 1000)
+    except ValueError:
+        return jsonify({"error": "Los parámetros limit y offset deben ser números."}), 400
+
+    category = (request.args.get("category") or "").strip()
+    cache_key = (query.casefold(), limit, offset, category)
+    now = time.time()
+
+    with _cache_lock:
+        cached = _cache.get(cache_key)
+        if cached and now - cached["time"] < CACHE_SECONDS:
+            return jsonify(cached["data"])
+
+    params = {"q": query, "limit": limit, "offset": offset}
+    if category:
+        params["category"] = category
+
+    try:
+        response = requests.get(ML_SEARCH_URL, params=params, timeout=12)
+        response.raise_for_status()
+        payload = response.json()
+    except requests.RequestException:
+        return jsonify({"error": "No pudimos consultar Mercado Libre en este momento. Intentá nuevamente."}), 502
+    except ValueError:
+        return jsonify({"error": "Mercado Libre devolvió una respuesta no válida."}), 502
+
+    results = []
+    for item in payload.get("results", []):
+        pictures = item.get("thumbnail") or ""
+        if pictures.startswith("http://"):
+            pictures = "https://" + pictures[len("http://"):]
+        results.append({
+            "id": item.get("id"),
+            "title": item.get("title"),
+            "price": item.get("price"),
+            "currency_id": item.get("currency_id"),
+            "condition": item.get("condition"),
+            "permalink": item.get("permalink"),
+            "thumbnail": pictures,
+            "available_quantity": item.get("available_quantity"),
+            "category_id": item.get("category_id"),
+            "catalog_product_id": item.get("catalog_product_id"),
+            "affiliate": False,
+            "affiliate_url": None
+        })
+
+    paging = payload.get("paging", {})
+    data = {
+        "site_id": "MLA",
+        "query": query,
+        "paging": {
+            "total": paging.get("total", 0),
+            "offset": paging.get("offset", offset),
+            "limit": paging.get("limit", limit)
+        },
+        "results": results,
+        "notice": "Los resultados son publicaciones de Mercado Libre. No son enlaces de afiliado; solo se atribuirá comisión con enlaces afiliados verificados."
+    }
+
+    with _cache_lock:
+        _cache[cache_key] = {"time": now, "data": data}
+    return jsonify(data)
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
