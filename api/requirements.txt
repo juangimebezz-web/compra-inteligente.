@@ -1,0 +1,1 @@
+Flask==3.1.1\nflask-cors==6.0.1\ngunicorn==23.0.0\nrequests==2.32.4\n
