@@ -120,6 +120,10 @@ function scheduleMarketplaceSearch() {
   }
 
   marketplaceSection.hidden = false;
+  if (query !== marketplaceQuery) {
+    marketplaceMore.hidden = true;
+    marketplaceGrid.innerHTML = "";
+  }
   marketplaceStatus.textContent = "Buscando más publicaciones en Mercado Libre…";
   marketplaceTimer = setTimeout(() => searchMarketplace(query, false), 350);
 }
