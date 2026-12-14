@@ -3,7 +3,19 @@ const searchInput = document.getElementById("search-input");
 const categoryList = document.getElementById("category-list");
 const resultCount = document.getElementById("result-count");
 const emptyState = document.getElementById("empty-state");
+const marketplaceSection = document.getElementById("marketplace-results");
+const marketplaceGrid = document.getElementById("marketplace-grid");
+const marketplaceStatus = document.getElementById("marketplace-status");
+const marketplaceMore = document.getElementById("marketplace-more");
+const MARKETPLACE_API = "https://compra-inteligente-catalog-api-z24f.onrender.com/api/catalog/search";
+const MARKETPLACE_LIMIT = 30;
 let activeCategory = "Todos";
+let marketplaceOffset = 0;
+let marketplaceTotal = 0;
+let marketplaceQuery = "";
+let marketplaceTimer = null;
+let marketplaceController = null;
+let marketplaceItems = [];
 
 function formatPrice(product) {
   return new Intl.NumberFormat("es-AR", {
@@ -36,6 +48,30 @@ function productCards(products) {
   }).join("");
 }
 
+function marketplaceCards(items) {
+  return items.map(item => {
+    const name = escapeHtml(item.title || "Producto de Mercado Libre");
+    const image = safeImageUrl(item.thumbnail);
+    const url = safeMarketplaceUrl(item.permalink);
+    const price = Number.isFinite(Number(item.price))
+      ? formatPrice({ price: Number(item.price), currency: item.currency_id || "ARS" })
+      : "Consultar precio";
+    return `<article class="product-card marketplace-card">
+      <div class="product-visual">
+        <span class="product-category">Mercado Libre · No afiliado</span>
+        <span class="product-symbol" aria-hidden="true">🛍️</span>
+        ${image ? `<img class="product-photo" src="${image}" alt="${name}" loading="lazy" onerror="this.hidden=true">` : ""}
+      </div>
+      <div class="product-info">
+        <h3>${name}</h3>
+        <p class="product-description">Publicación encontrada en Mercado Libre. Confirmá precio, vendedor y disponibilidad en la publicación.</p>
+        <p class="product-price">${price}</p>
+        <a class="buy-button" href="${url}" target="_blank" rel="nofollow noopener">Ver publicación <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>`;
+  }).join("");
+}
+
 function renderCategoryFilters() {
   const categories = [...new Set((window.PRODUCTS || [])
     .map(product => String(product.category || "").trim())
@@ -61,10 +97,84 @@ function renderProducts() {
     return matchesCategory && searchable.includes(term);
   });
 
-  resultCount.textContent = products.length === 1 ? "1 producto" : products.length + " productos";
-  emptyState.hidden = products.length !== 0;
+  resultCount.textContent = products.length === 1 ? "1 producto destacado" : products.length + " productos destacados";
+  emptyState.hidden = products.length !== 0 || term.length >= 2;
   grid.innerHTML = productCards(products);
 }
+
+function scheduleMarketplaceSearch() {
+  clearTimeout(marketplaceTimer);
+  const query = searchInput.value.trim();
+  if (query.length < 2) {
+    if (marketplaceController) marketplaceController.abort();
+    marketplaceQuery = "";
+    marketplaceItems = [];
+    marketplaceOffset = 0;
+    marketplaceTotal = 0;
+    marketplaceSection.hidden = true;
+    marketplaceGrid.innerHTML = "";
+    marketplaceStatus.textContent = "";
+    marketplaceMore.hidden = true;
+    renderProducts();
+    return;
+  }
+
+  marketplaceSection.hidden = false;
+  marketplaceStatus.textContent = "Buscando más publicaciones en Mercado Libre…";
+  marketplaceTimer = setTimeout(() => searchMarketplace(query, false), 350);
+}
+
+async function searchMarketplace(query, append) {
+  if (marketplaceController) marketplaceController.abort();
+  marketplaceController = new AbortController();
+  if (!append) {
+    marketplaceQuery = query;
+    marketplaceOffset = 0;
+    marketplaceItems = [];
+    marketplaceTotal = 0;
+    marketplaceGrid.innerHTML = "";
+  }
+
+  marketplaceStatus.textContent = append
+    ? "Cargando más publicaciones…"
+    : "Consultando publicaciones públicas de Mercado Libre…";
+  marketplaceMore.disabled = true;
+
+  try {
+    const params = new URLSearchParams({
+      q: query,
+      limit: String(MARKETPLACE_LIMIT),
+      offset: String(marketplaceOffset)
+    });
+    const response = await fetch(`${MARKETPLACE_API}?${params.toString()}`, {
+      signal: marketplaceController.signal,
+      headers: { "Accept": "application/json" }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "No se pudo completar la búsqueda.");
+    if (query !== searchInput.value.trim()) return;
+
+    marketplaceItems = append
+      ? marketplaceItems.concat(data.results || [])
+      : (data.results || []);
+    marketplaceTotal = Number(data.paging?.total || 0);
+    marketplaceOffset = Number(data.paging?.offset || marketplaceOffset) + (data.results || []).length;
+    marketplaceGrid.innerHTML = marketplaceCards(marketplaceItems);
+
+    const shown = marketplaceItems.length;
+    marketplaceStatus.textContent = marketplaceTotal
+      ? `Encontramos ${marketplaceTotal.toLocaleString("es-AR")} publicaciones. Mostrando ${shown}.`
+      : "No encontramos publicaciones para esa búsqueda.";
+    marketplaceMore.hidden = shown === 0 || shown >= marketplaceTotal || marketplaceOffset > 1000;
+    marketplaceMore.disabled = false;
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    marketplaceStatus.textContent = "No pudimos consultar Mercado Libre ahora. Probá nuevamente en unos segundos.";
+    marketplaceMore.hidden = true;
+    marketplaceMore.disabled = false;
+  }
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -89,8 +199,25 @@ function safeAffiliateUrl(value) {
   }
 }
 
+function safeMarketplaceUrl(value) {
+  try {
+    const url = new URL(value);
+    const allowed = url.protocol === "https:" &&
+      (url.hostname === "mercadolibre.com.ar" ||
+       url.hostname.endsWith(".mercadolibre.com.ar") ||
+       url.hostname === "mercadolibre.com" ||
+       url.hostname.endsWith(".mercadolibre.com"));
+    return allowed ? escapeHtml(url.href) : "#";
+  } catch {
+    return "#";
+  }
+}
+
 renderCategoryFilters();
-searchInput.addEventListener("input", renderProducts);
+searchInput.addEventListener("input", () => {
+  renderProducts();
+  scheduleMarketplaceSearch();
+});
 categoryList.addEventListener("click", event => {
   const button = event.target.closest("button[data-category]");
   if (!button) return;
@@ -101,6 +228,11 @@ categoryList.addEventListener("click", event => {
     item.setAttribute("aria-pressed", String(selected));
   });
   renderProducts();
+});
+marketplaceMore.addEventListener("click", () => {
+  if (marketplaceQuery && marketplaceOffset <= 1000) {
+    searchMarketplace(marketplaceQuery, true);
+  }
 });
 
 document.getElementById("current-year").textContent = new Date().getFullYear();
