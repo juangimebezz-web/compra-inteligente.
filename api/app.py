@@ -6,8 +6,11 @@ import requests
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
+from mercadolibre_oauth import get_access_token, register_oauth_routes
+
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com")}})
+register_oauth_routes(app)
 
 ML_SEARCH_URL = "https://api.mercadolibre.com/sites/MLA/search"
 CACHE_SECONDS = 60
@@ -36,6 +39,13 @@ def search_catalog():
     cache_key = (query.casefold(), limit, offset, category)
     now = time.time()
 
+    try:
+        access_token = get_access_token()
+    except RuntimeError:
+        return jsonify({
+            "error": "La conexión con Mercado Libre todavía no está disponible. Revisá la autorización e intentá nuevamente."
+        }), 503
+
     with _cache_lock:
         cached = _cache.get(cache_key)
         if cached and now - cached["time"] < CACHE_SECONDS:
@@ -46,7 +56,26 @@ def search_catalog():
         params["category"] = category
 
     try:
-        response = requests.get(ML_SEARCH_URL, params=params, timeout=12)
+        response = requests.get(
+            ML_SEARCH_URL,
+            params=params,
+            headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
+            timeout=12,
+        )
+        if response.status_code == 401:
+            # A token can be revoked before its advertised expiry. Retry exactly once.
+            try:
+                access_token = get_access_token(force_refresh=True, rejected_access_token=access_token)
+            except RuntimeError:
+                return jsonify({
+                    "error": "La sesión de Mercado Libre venció o fue revocada. Volvé a conectar la cuenta e intentá nuevamente."
+                }), 503
+            response = requests.get(
+                ML_SEARCH_URL,
+                params=params,
+                headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
+                timeout=12,
+            )
         response.raise_for_status()
         payload = response.json()
     except requests.RequestException:
