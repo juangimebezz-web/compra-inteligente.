@@ -83,6 +83,28 @@ class MercadoLibreTokenTests(unittest.TestCase):
         self.assertEqual(token, "rotated-access")
         post.assert_called_once()
 
+
+    def test_force_refresh_reuses_token_rotated_by_another_request(self):
+        self.connection.execute.return_value.fetchone.return_value = (
+            "encrypted-current-access",
+            "encrypted-current-refresh",
+            datetime.now(timezone.utc) + timedelta(hours=1),
+        )
+
+        with (
+            patch.object(oauth, "_db", return_value=self.db_context),
+            patch.object(oauth, "_ensure_table"),
+            patch.object(oauth, "_decrypt", side_effect=["current-access", "current-refresh"]),
+            patch.object(oauth.requests, "post") as post,
+        ):
+            token = oauth.get_access_token(
+                force_refresh=True,
+                rejected_access_token="already-rejected-old-access",
+            )
+
+        self.assertEqual(token, "current-access")
+        post.assert_not_called()
+
     def test_missing_connection_does_not_attempt_refresh(self):
         self.connection.execute.return_value.fetchone.return_value = None
 
