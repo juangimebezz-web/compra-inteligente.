@@ -6,8 +6,11 @@ import requests
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
+from mercadolibre_oauth import register_oauth_routes
+
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com")}})
+register_oauth_routes(app)
 
 ML_SEARCH_URL = "https://api.mercadolibre.com/sites/MLA/search"
 CACHE_SECONDS = 60
