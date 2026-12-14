@@ -6,8 +6,11 @@ import requests
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
+from mercadolibre_oauth import get_access_token, register_oauth_routes
+
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com")}})
+register_oauth_routes(app)
 
 ML_SEARCH_URL = "https://api.mercadolibre.com/sites/MLA/search"
 CACHE_SECONDS = 60
@@ -41,12 +44,24 @@ def search_catalog():
         if cached and now - cached["time"] < CACHE_SECONDS:
             return jsonify(cached["data"])
 
+    try:
+        access_token = get_access_token()
+    except RuntimeError:
+        return jsonify({
+            "error": "La conexión con Mercado Libre todavía no está disponible. Revisá la autorización e intentá nuevamente."
+        }), 503
+
     params = {"q": query, "limit": limit, "offset": offset}
     if category:
         params["category"] = category
 
     try:
-        response = requests.get(ML_SEARCH_URL, params=params, timeout=12)
+        response = requests.get(
+            ML_SEARCH_URL,
+            params=params,
+            headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
+            timeout=12,
+        )
         response.raise_for_status()
         payload = response.json()
     except requests.RequestException:
