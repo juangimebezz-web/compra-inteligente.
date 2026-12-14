@@ -29,6 +29,7 @@ class OAuthRouteSecurityTests(unittest.TestCase):
         self.app = Flask(__name__)
         oauth.register_oauth_routes(self.app)
         self.client = self.app.test_client()
+        self.client.environ_base["wsgi.url_scheme"] = "https"
 
     def test_start_requires_admin_authentication(self):
         response = self.client.get("/oauth/mercadolibre/start")
