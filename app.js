@@ -53,7 +53,7 @@ function marketplaceCards(items) {
     const name = escapeHtml(item.title || "Producto de Mercado Libre");
     const image = safeImageUrl(item.thumbnail);
     const url = safeMarketplaceUrl(item.permalink);
-    const price = Number.isFinite(Number(item.price))
+    const price = item.price != null && Number.isFinite(Number(item.price))
       ? formatPrice({ price: Number(item.price), currency: item.currency_id || "ARS" })
       : "Consultar precio";
     return `<article class="product-card marketplace-card">
