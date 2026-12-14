@@ -43,5 +43,26 @@ class CatalogSearchAuthorizationTests(unittest.TestCase):
         mock_get.assert_not_called()
 
 
+    @patch.object(catalog_app, "get_access_token", side_effect=["old-access", "new-access"])
+    @patch.object(catalog_app.requests, "get")
+    def test_search_refreshes_once_after_upstream_401(self, mock_get, mock_access_token):
+        unauthorized = MagicMock()
+        unauthorized.status_code = 401
+        successful = MagicMock()
+        successful.status_code = 200
+        successful.json.return_value = {"results": [], "paging": {"total": 0}}
+        mock_get.side_effect = [unauthorized, successful]
+
+        response = self.client.get("/api/catalog/search?q=taladro")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(mock_get.call_count, 2)
+        self.assertEqual(mock_get.call_args_list[0].kwargs["headers"]["Authorization"], "Bearer old-access")
+        self.assertEqual(mock_get.call_args_list[1].kwargs["headers"]["Authorization"], "Bearer new-access")
+        mock_access_token.assert_any_call()
+        mock_access_token.assert_any_call(force_refresh=True)
+        self.assertEqual(mock_access_token.call_count, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
