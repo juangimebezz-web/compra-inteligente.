@@ -33,7 +33,9 @@ def _required_env(name):
 
 
 def _admin_authorized():
-    """Return True/False, or None when admin credentials are not configured."""
+    """Accept an authenticated server-side admin session or legacy Basic auth."""
+    if session.get("admin_authenticated") is True:
+        return True
     auth = request.authorization
     try:
         expected_user = _required_env("OAUTH_ADMIN_USERNAME")
@@ -295,5 +297,6 @@ def register_oauth_routes(app):
         SESSION_COOKIE_SECURE=True,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        PERMANENT_SESSION_LIFETIME=timedelta(days=30),
     )
     app.register_blueprint(oauth_bp)

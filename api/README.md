@@ -6,7 +6,8 @@ Servicio independiente para el catálogo propio de Comprá Inteligente y, cuando
 
 - `GET /health`: estado del servicio.
 - `GET /api/catalog/products`: lista los productos adicionales cargados en la base de datos. No requiere OAuth de Mercado Libre.
-- `POST /api/admin/catalog/import`: importa o actualiza productos mediante un archivo CSV. Requiere autenticación Basic con las variables administrativas configuradas en Render.
+- `POST /api/admin/catalog/import`: importa o actualiza productos mediante un archivo CSV. Requiere una sesión administrativa o autenticación Basic de respaldo.
+- `POST /api/admin/session/login`, `GET /api/admin/session`, `POST /api/admin/session/logout`: acceso administrativo con cookie segura.
 - `GET /api/catalog/search?q=ventilador&limit=30&offset=0`: búsqueda autenticada de publicaciones de Mercado Libre. Requiere una cuenta autorizada y tokens OAuth válidos.
 - Parámetro opcional `category` para la búsqueda de Mercado Libre: ID de categoría.
 
@@ -23,7 +24,8 @@ Límites: 5 MB y 1.000 productos por archivo. El identificador `id` permite actu
 ## Seguridad y protección de datos
 
 - La importación exige las variables `OAUTH_ADMIN_USERNAME` y `OAUTH_ADMIN_PASSWORD` ya configuradas en Render.
-- La página de importación no guarda las credenciales; se envían únicamente por HTTPS en la solicitud administrativa.
+- El panel permite iniciar sesión una vez y mantiene una cookie firmada por Flask, HttpOnly, Secure y SameSite=Lax durante 30 días. La contraseña no se guarda en el navegador.
+- Los endpoints de sesión y la importación validan el origen del sitio autorizado. CORS permite credenciales únicamente desde el origen configurado.
 - CORS está limitado al sitio público de Comprá Inteligente.
 - Los productos cargados por CSV son enlaces afiliados declarados por el administrador; no se convierten automáticamente publicaciones públicas de Mercado Libre en enlaces afiliados.
 - Los ocho productos originales de `products.js` no se modifican ni se reemplazan por la importación.

@@ -1,10 +1,12 @@
 import csv
 import io
 import re
+import secrets
+import os
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlparse
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 
 import mercadolibre_oauth as oauth
 
@@ -109,6 +111,52 @@ def _parse_product(row, line_number):
     }
 
 
+def _admin_origin_allowed():
+    expected = os.getenv(
+        "CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com"
+    ).rstrip("/")
+    return request.headers.get("Origin", "").rstrip("/") == expected
+
+
+@catalog_import_bp.post("/api/admin/session/login")
+def admin_session_login():
+    if not _admin_origin_allowed():
+        return jsonify({"error": "Origen no autorizado."}), 403, {"Cache-Control": "no-store"}
+    payload = request.get_json(silent=True) or {}
+    username = str(payload.get("username") or "")
+    password = str(payload.get("password") or "")
+    expected_user = os.getenv("OAUTH_ADMIN_USERNAME", "")
+    expected_password = os.getenv("OAUTH_ADMIN_PASSWORD", "")
+    if not expected_user or not expected_password:
+        return jsonify({"error": "La protección administrativa no está configurada."}), 503
+    if not (
+        secrets.compare_digest(username, expected_user)
+        and secrets.compare_digest(password, expected_password)
+    ):
+        return jsonify({"error": "Usuario o contraseña incorrectos."}), 401, {"Cache-Control": "no-store"}
+    session.clear()
+    session["admin_authenticated"] = True
+    session.permanent = True
+    return jsonify({"authenticated": True, "expires_in_days": 30}), 200, {
+        "Cache-Control": "no-store"
+    }
+
+
+@catalog_import_bp.get("/api/admin/session")
+def admin_session_status():
+    return jsonify({"authenticated": session.get("admin_authenticated") is True}), 200, {
+        "Cache-Control": "no-store"
+    }
+
+
+@catalog_import_bp.post("/api/admin/session/logout")
+def admin_session_logout():
+    if not _admin_origin_allowed():
+        return jsonify({"error": "Origen no autorizado."}), 403, {"Cache-Control": "no-store"}
+    session.clear()
+    return jsonify({"authenticated": False}), 200, {"Cache-Control": "no-store"}
+
+
 @catalog_import_bp.get("/api/catalog/products")
 def list_imported_products():
     try:
@@ -143,9 +191,13 @@ def list_imported_products():
 
 @catalog_import_bp.post("/api/admin/catalog/import")
 def import_catalog_csv():
-    admin_error = oauth._admin_response()
-    if admin_error:
-        return admin_error
+    if session.get("admin_authenticated") is True:
+        if not _admin_origin_allowed():
+            return jsonify({"error": "Origen no autorizado."}), 403, {"Cache-Control": "no-store"}
+    else:
+        admin_error = oauth._admin_response()
+        if admin_error:
+            return admin_error
 
     upload = request.files.get("file")
     if upload is None:
