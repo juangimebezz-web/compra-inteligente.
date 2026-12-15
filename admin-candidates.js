@@ -6,27 +6,50 @@ const state = { candidates: [] };
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path, options={}) {
   const headers = {...(options.headers || {})};
-  if (options.body !== undefined && !(options.body instanceof FormData)) {
-    headers["Content-Type"] = "application/json";
-  }
-  const response = await fetch(API + path, {credentials:"include", ...options, headers});
+  if (options.body !== undefined && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
+  const response = await fetch(API + path, {...options, credentials:"include", cache:"no-store", headers});
   let data = {};
   try { data = await response.json(); } catch (_) {}
-  if (!response.ok) throw new Error(data.error || "No se pudo completar la operación.");
+  if (!response.ok) {
+    const error = new Error(data.error || "No se pudo completar la operación.");
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 function status(id, message, error=false) { const el=$(id); el.textContent=message; el.style.color=error?"#b42318":"#167344"; }
 function showApp() { $("login").classList.add("hidden"); $("app").classList.remove("hidden"); load(); }
 async function checkSession() {
-  try { const data=await api("/api/admin/session"); if(data.authenticated) showApp(); }
-  catch (_) {}
+  status("loginStatus","Comprobando la sesión protegida...");
+  try {
+    const data = await api("/api/admin/session");
+    if (data.authenticated === true) {
+      showApp();
+    } else {
+      $("app").classList.add("hidden");
+      $("login").classList.remove("hidden");
+      status("loginStatus","La API no recibió una sesión activa. Si el importador sí la reconoce, esta comprobación nos permite detectar la diferencia.",true);
+    }
+  } catch (error) {
+    $("app").classList.add("hidden");
+    $("login").classList.remove("hidden");
+    status("loginStatus","No se pudo comprobar la sesión (HTTP "+(error.status || "sin respuesta")+"). Revisá la conexión.",true);
+  }
 }
 $("loginBtn").addEventListener("click", async () => {
   status("loginStatus","Ingresando...");
-  try { await api("/api/admin/session/login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})}); $("password").value=""; showApp(); }
-  catch(e){status("loginStatus",e.message,true);}
+  try {
+    await api("/api/admin/session/login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})});
+    $("password").value="";
+    showApp();
+  } catch(e) { status("loginStatus",e.message,true); }
 });
-$("logoutBtn").addEventListener("click",async()=>{try{await api("/api/admin/session/logout",{method:"POST",body:"{}"});}catch(_){} $("app").classList.add("hidden");$("login").classList.remove("hidden");status("loginStatus","Sesión cerrada.");});
+$("logoutBtn").addEventListener("click",async()=>{
+  try { await api("/api/admin/session/logout",{method:"POST",body:"{}"}); }
+  catch(_) {}
+  $("app").classList.add("hidden");$("login").classList.remove("hidden");
+  status("loginStatus","Sesión cerrada.");
+});
 function formCandidate() {
  return {id:$("id").value.trim(),name:$("name").value.trim(),category:$("category").value.trim(),price:$("price").value.trim(),currency:"ARS",description:$("description").value.trim(),image:$("image").value.trim(),source_url:$("source").value.trim()};
 }
@@ -48,7 +71,17 @@ async function load(){
   const pending=state.candidates.filter(x=>x.status!=="published").length;
   $("count").textContent=state.candidates.length;$("pending").textContent=pending;$("published").textContent=state.candidates.length-pending;
   render();status("globalStatus","Lista actualizada.");
- } catch(e){status("globalStatus",e.message,true);$("items").innerHTML='<p class="muted">No se pudieron cargar los candidatos.</p>';}
+ } catch(e) {
+  if (e.status === 401) {
+    try {
+      const sessionData = await api("/api/admin/session");
+      status("globalStatus",sessionData.authenticated === true
+        ? "La sesión está activa en la API, pero el endpoint de candidatos respondió 401. Detectamos una diferencia interna de autorización."
+        : "La API informa que no hay una sesión activa. Volvé al importador para comprobar el acceso.",true);
+    } catch(_) { status("globalStatus","No se pudo verificar la sesión después del rechazo (HTTP 401).",true); }
+  } else status("globalStatus",e.message,true);
+  $("items").innerHTML='<p class="muted">No se pudieron cargar los candidatos.</p>';
+ }
 }
 function render(){
  if(!state.candidates.length){$("items").innerHTML='<p class="muted">Todavía no hay candidatos guardados.</p>';return;}
