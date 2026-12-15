@@ -191,7 +191,10 @@ def list_imported_products():
 
 @catalog_import_bp.post("/api/admin/catalog/import")
 def import_catalog_csv():
-    if session.get("admin_authenticated") is not True:
+    if session.get("admin_authenticated") is True:
+        if not _admin_origin_allowed():
+            return jsonify({"error": "Origen no autorizado."}), 403, {"Cache-Control": "no-store"}
+    else:
         admin_error = oauth._admin_response()
         if admin_error:
             return admin_error
