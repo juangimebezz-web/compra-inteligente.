@@ -7,10 +7,12 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 from mercadolibre_oauth import get_access_token, register_oauth_routes
+from catalog_import import register_catalog_import_routes
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com")}})
 register_oauth_routes(app)
+register_catalog_import_routes(app)
 
 ML_SEARCH_URL = "https://api.mercadolibre.com/sites/MLA/search"
 CACHE_SECONDS = 60
@@ -63,7 +65,6 @@ def search_catalog():
             timeout=12,
         )
         if response.status_code == 401:
-            # A token can be revoked before its advertised expiry. Retry exactly once.
             try:
                 access_token = get_access_token(force_refresh=True, rejected_access_token=access_token)
             except RuntimeError:

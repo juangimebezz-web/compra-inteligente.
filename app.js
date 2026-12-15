@@ -105,3 +105,35 @@ categoryList.addEventListener("click", event => {
 
 document.getElementById("current-year").textContent = new Date().getFullYear();
 renderProducts();
+
+async function loadImportedProducts() {
+  try {
+    const response = await fetch("https://compra-inteligente-catalog-api-z24f.onrender.com/api/catalog/products", {
+      headers: { "Accept": "application/json" }
+    });
+    if (!response.ok) return;
+    const payload = await response.json();
+    const existingIds = new Set((window.PRODUCTS || []).map(product => product.id));
+    const imported = (payload.products || [])
+      .filter(product => product && product.id && product.name && product.affiliateUrl && !existingIds.has(product.id))
+      .map(product => ({
+        id: product.id,
+        name: product.name,
+        category: product.category,
+        description: product.description || "",
+        price: product.price == null ? null : Number(product.price),
+        currency: product.currency || "ARS",
+        image: product.image || "",
+        affiliateUrl: product.affiliateUrl,
+        featured: Boolean(product.featured),
+        symbol: "🛍️"
+      }));
+    window.PRODUCTS = [...(window.PRODUCTS || []), ...imported];
+    renderCategoryFilters();
+    renderProducts();
+  } catch {
+    // El catálogo local sigue disponible aunque la API de productos adicionales no responda.
+  }
+}
+
+loadImportedProducts();

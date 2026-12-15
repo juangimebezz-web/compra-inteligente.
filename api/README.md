@@ -1,22 +1,37 @@
 # Comprá Inteligente — API de catálogo
 
-Servicio independiente para consultar publicaciones públicas de Mercado Libre Argentina (sitio MLA).
+Servicio independiente para el catálogo propio de Comprá Inteligente y, cuando exista autorización, consultas autenticadas a Mercado Libre Argentina (sitio MLA).
 
 ## Endpoints
 
 - `GET /health`: estado del servicio.
-- `GET /api/catalog/search?q=ventilador&limit=30&offset=0`: búsqueda pública paginada.
-- Parámetro opcional `category`: ID de categoría de Mercado Libre.
+- `GET /api/catalog/products`: lista los productos adicionales cargados en la base de datos. No requiere OAuth de Mercado Libre.
+- `POST /api/admin/catalog/import`: importa o actualiza productos mediante un archivo CSV. Requiere autenticación Basic con las variables administrativas configuradas en Render.
+- `GET /api/catalog/search?q=ventilador&limit=30&offset=0`: búsqueda autenticada de publicaciones de Mercado Libre. Requiere una cuenta autorizada y tokens OAuth válidos.
+- Parámetro opcional `category` para la búsqueda de Mercado Libre: ID de categoría.
 
-## Límites y seguridad
+## Importación CSV
 
-- Máximo 50 resultados por consulta y offset máximo 1000.
-- Caché temporal en memoria de 60 segundos.
-- CORS limitado al sitio público de Comprá Inteligente.
-- No requiere credenciales ni almacena tokens.
-- Los resultados se marcan explícitamente como no afiliados. Nunca se debe usar `permalink` como enlace de afiliado.
-- Los ocho productos afiliados actuales permanecen en `products.js`; esta API no los modifica.
+La página administrativa está disponible en `/admin-import.html` en el sitio público. El archivo debe ser UTF-8 y usar estas columnas:
+
+`id,name,category,description,price,currency,image,affiliate_url,featured`
+
+Obligatorias: `id`, `name`, `category`, `affiliate_url`. Las demás son opcionales. Los enlaces afiliados deben usar HTTPS y un dominio oficial de Mercado Libre o `meli.la`. Las imágenes, si se indican, deben usar HTTPS.
+
+Límites: 5 MB y 1.000 productos por archivo. El identificador `id` permite actualizar un producto en futuras importaciones. Los datos se guardan en la tabla `catalog_products`, separada de los productos iniciales.
+
+## Seguridad y protección de datos
+
+- La importación exige las variables `OAUTH_ADMIN_USERNAME` y `OAUTH_ADMIN_PASSWORD` ya configuradas en Render.
+- La página de importación no guarda las credenciales; se envían únicamente por HTTPS en la solicitud administrativa.
+- CORS está limitado al sitio público de Comprá Inteligente.
+- Los productos cargados por CSV son enlaces afiliados declarados por el administrador; no se convierten automáticamente publicaciones públicas de Mercado Libre en enlaces afiliados.
+- Los ocho productos originales de `products.js` no se modifican ni se reemplazan por la importación.
+
+## Búsqueda pública de Mercado Libre
+
+La búsqueda autenticada existente sigue separada de la importación CSV. No se usa un enlace público de publicación como si fuera un enlace afiliado, y no se atribuye comisión sin un enlace afiliado verificado.
 
 ## Despliegue
 
-El servicio se define como recurso nuevo en el Blueprint raíz `render.yaml`. No reemplaza ni modifica el sitio estático existente.
+El servicio se define como recurso en el Blueprint raíz `render.yaml`. La importación agrega una tabla a la base de datos Neon ya configurada; no reemplaza el sitio estático ni la tabla de tokens OAuth.
