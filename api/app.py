@@ -10,7 +10,7 @@ from mercadolibre_oauth import get_access_token, register_oauth_routes
 from catalog_import import register_catalog_import_routes
 
 app = Flask(__name__)
-CORS(app, resources={r"/api/*": {"origins": os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com")}})
+CORS(app, resources={r"/api/*": {"origins": os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com"), "supports_credentials": True}})
 register_oauth_routes(app)
 register_catalog_import_routes(app)
 
