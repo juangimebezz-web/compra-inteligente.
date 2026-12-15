@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 from flask import Blueprint, jsonify, request, session
 import mercadolibre_oauth as oauth
+import catalog_import
 
 bp = Blueprint("catalog_candidates", __name__)
 AFFILIATE_HOSTS = {"meli.la", "mercadolibre.com.ar", "www.mercadolibre.com.ar", "articulo.mercadolibre.com.ar"}
@@ -124,17 +125,17 @@ def publish_candidate(candidate_id):
             raise ValueError("Falta el enlace afiliado.")
         with oauth._db() as conn:
             ensure_tables(conn)
+            catalog_import._ensure_catalog_table(conn)
             row = conn.execute("""SELECT id,name,category,description,price,currency,image_url
                 FROM catalog_candidates WHERE id=%s AND status <> 'published'""",(candidate_id,)).fetchone()
             if not row:
                 return jsonify({"error":"No encontramos el candidato pendiente."}), 404
-            conn.execute("""INSERT INTO catalog_products
+            inserted = conn.execute("""INSERT INTO catalog_products
                 (id,name,category,description,price,currency,image_url,affiliate_url,featured,updated_at)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,FALSE,NOW())
-                ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,category=EXCLUDED.category,
-                description=EXCLUDED.description,price=EXCLUDED.price,currency=EXCLUDED.currency,
-                image_url=EXCLUDED.image_url,affiliate_url=EXCLUDED.affiliate_url,updated_at=NOW()""",
-                (*row,affiliate_url))
+                ON CONFLICT (id) DO NOTHING""", (*row,affiliate_url))
+            if inserted.rowcount != 1:
+                raise ValueError("Ya existe un producto publicado con ese identificador. No se modificó.")
             conn.execute("UPDATE catalog_candidates SET affiliate_url=%s,status='published',updated_at=NOW() WHERE id=%s",(affiliate_url,candidate_id))
         return jsonify({"success":True,"message":"Producto enviado al catálogo publicado."}), 200
     except ValueError as exc:
