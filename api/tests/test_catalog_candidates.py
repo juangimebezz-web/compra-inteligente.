@@ -1,0 +1,132 @@
+import base64
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+API_DIR = str(Path(__file__).resolve().parents[1])
+if API_DIR not in sys.path:
+    sys.path.insert(0, API_DIR)
+os.environ.setdefault("FLASK_SECRET_KEY", "unit-test-only-secret")
+
+import app as catalog_app
+
+
+class CandidateRoutesTests(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict(os.environ, {
+            "OAUTH_ADMIN_USERNAME": "catalog-admin",
+            "OAUTH_ADMIN_PASSWORD": "test-only-password",
+        }, clear=False)
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.client = catalog_app.app.test_client()
+        self.auth = "Basic " + base64.b64encode(
+            b"catalog-admin:test-only-password"
+        ).decode("ascii")
+
+    def candidate(self):
+        return {
+            "id": "MLA123456789",
+            "name": "Producto de prueba",
+            "category": "Hogar",
+            "description": "Ficha de prueba",
+            "price": "12999",
+            "currency": "ARS",
+            "image": "https://images.example.com/product.jpg",
+            "source_url": "https://www.mercadolibre.com.ar/item",
+        }
+
+    def test_candidates_require_admin_authentication(self):
+        response = self.client.get("/api/admin/candidates")
+        self.assertEqual(response.status_code, 401)
+
+    def test_save_candidate_does_not_publish_it(self):
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        with patch("catalog_candidates.oauth._db", return_value=connection):
+            response = self.client.post(
+                "/api/admin/candidates",
+                json={"candidates": [self.candidate()]},
+                headers={"Authorization": self.auth},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["saved"], 1)
+        sql = connection.execute.call_args.args[0]
+        self.assertIn("catalog_candidates", sql)
+        self.assertNotIn("INSERT INTO catalog_products", sql)
+
+    def test_publish_creates_catalog_table_and_does_not_overwrite_existing_products(self):
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        select_cursor = MagicMock()
+        select_cursor.fetchone.return_value = (
+            "MLA123456789", "Producto de prueba", "Hogar", "Ficha de prueba",
+            12999, "ARS", "https://images.example.com/product.jpg"
+        )
+        insert_cursor = MagicMock()
+        insert_cursor.rowcount = 1
+        connection.execute.side_effect = [MagicMock(), MagicMock(), select_cursor, insert_cursor, MagicMock()]
+        with patch("catalog_candidates.oauth._db", return_value=connection):
+            response = self.client.post(
+                "/api/admin/candidates/MLA123456789/publish",
+                json={"affiliate_url": "https://meli.la/abc123"},
+                headers={"Authorization": self.auth},
+            )
+        self.assertEqual(response.status_code, 200)
+        sql_calls = [call.args[0] for call in connection.execute.call_args_list]
+        self.assertTrue(any("CREATE TABLE IF NOT EXISTS catalog_products" in sql for sql in sql_calls))
+        self.assertTrue(any("ON CONFLICT (id) DO NOTHING" in sql for sql in sql_calls))
+
+    def test_publish_refuses_to_overwrite_an_existing_catalog_product(self):
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        select_cursor = MagicMock()
+        select_cursor.fetchone.return_value = (
+            "MLA123456789", "Producto de prueba", "Hogar", "Ficha de prueba",
+            12999, "ARS", "https://images.example.com/product.jpg"
+        )
+        insert_cursor = MagicMock()
+        insert_cursor.rowcount = 0
+        connection.execute.side_effect = [MagicMock(), MagicMock(), select_cursor, insert_cursor]
+        with patch("catalog_candidates.oauth._db", return_value=connection):
+            response = self.client.post(
+                "/api/admin/candidates/MLA123456789/publish",
+                json={"affiliate_url": "https://meli.la/abc123"},
+                headers={"Authorization": self.auth},
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("No se modificó", response.get_json()["error"])
+        self.assertEqual(connection.execute.call_count, 4)
+
+    def test_candidate_batch_is_limited_to_1000(self):
+        response = self.client.post(
+            "/api/admin/candidates",
+            json={"candidates": [self.candidate()] * 1001},
+            headers={"Authorization": self.auth},
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_publish_requires_mercadolibre_affiliate_domain(self):
+        response = self.client.post(
+            "/api/admin/candidates/MLA123456789/publish",
+            json={"affiliate_url": "https://example.com/not-affiliate"},
+            headers={"Authorization": self.auth},
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_publish_requires_explicit_affiliate_link(self):
+        response = self.client.post(
+            "/api/admin/candidates/MLA123456789/publish",
+            json={},
+            headers={"Authorization": self.auth},
+        )
+        self.assertEqual(response.status_code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()
