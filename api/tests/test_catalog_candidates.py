@@ -58,6 +58,51 @@ class CandidateRoutesTests(unittest.TestCase):
         self.assertIn("catalog_candidates", sql)
         self.assertNotIn("INSERT INTO catalog_products", sql)
 
+    def test_publish_creates_catalog_table_and_does_not_overwrite_existing_products(self):
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        select_cursor = MagicMock()
+        select_cursor.fetchone.return_value = (
+            "MLA123456789", "Producto de prueba", "Hogar", "Ficha de prueba",
+            12999, "ARS", "https://images.example.com/product.jpg"
+        )
+        insert_cursor = MagicMock()
+        insert_cursor.rowcount = 1
+        connection.execute.side_effect = [MagicMock(), MagicMock(), select_cursor, insert_cursor, MagicMock()]
+        with patch("catalog_candidates.oauth._db", return_value=connection):
+            response = self.client.post(
+                "/api/admin/candidates/MLA123456789/publish",
+                json={"affiliate_url": "https://meli.la/abc123"},
+                headers={"Authorization": self.auth},
+            )
+        self.assertEqual(response.status_code, 200)
+        sql_calls = [call.args[0] for call in connection.execute.call_args_list]
+        self.assertTrue(any("CREATE TABLE IF NOT EXISTS catalog_products" in sql for sql in sql_calls))
+        self.assertTrue(any("ON CONFLICT (id) DO NOTHING" in sql for sql in sql_calls))
+
+    def test_publish_refuses_to_overwrite_an_existing_catalog_product(self):
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        select_cursor = MagicMock()
+        select_cursor.fetchone.return_value = (
+            "MLA123456789", "Producto de prueba", "Hogar", "Ficha de prueba",
+            12999, "ARS", "https://images.example.com/product.jpg"
+        )
+        insert_cursor = MagicMock()
+        insert_cursor.rowcount = 0
+        connection.execute.side_effect = [MagicMock(), MagicMock(), select_cursor, insert_cursor]
+        with patch("catalog_candidates.oauth._db", return_value=connection):
+            response = self.client.post(
+                "/api/admin/candidates/MLA123456789/publish",
+                json={"affiliate_url": "https://meli.la/abc123"},
+                headers={"Authorization": self.auth},
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("No se modificó", response.get_json()["error"])
+        self.assertEqual(connection.execute.call_count, 4)
+
     def test_candidate_batch_is_limited_to_1000(self):
         response = self.client.post(
             "/api/admin/candidates",
