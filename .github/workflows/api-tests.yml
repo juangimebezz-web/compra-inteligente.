@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "api/**"
+      - "admin.html"
+      - "admin-import.html"
+      - "admin-candidates.html"
       - ".github/workflows/api-tests.yml"
   push:
     branches: [main]
@@ -32,5 +35,7 @@ jobs:
         run: python -m pip install -r api/requirements.txt
       - name: Check candidate panel JavaScript syntax
         run: node --check admin-candidates.js
+      - name: Validate unified admin navigation
+        run: python -c "from pathlib import Path; from html.parser import HTMLParser; files=['admin.html','admin-import.html','admin-candidates.html']; [HTMLParser().feed(Path(f).read_text(encoding='utf-8')) for f in files]; hub=Path('admin.html').read_text(encoding='utf-8'); importer=Path('admin-import.html').read_text(encoding='utf-8'); candidates=Path('admin-candidates.html').read_text(encoding='utf-8'); assert '/admin-candidates.html' in hub and '/admin-import.html' in hub; assert '/admin.html' in importer and '/admin.html' in candidates; print('Unified admin navigation OK')"
       - name: Run API unit tests
         run: python -m unittest discover -s api/tests -v
