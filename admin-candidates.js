@@ -5,7 +5,11 @@ const $ = id => document.getElementById(id);
 const state = { candidates: [] };
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path, options={}) {
-  const response = await fetch(API + path, {credentials:"include", ...options, headers:{...(options.headers||{}), ...(options.body instanceof FormData ? {} : {"Content-Type":"application/json"})}});
+  const headers = {...(options.headers || {})};
+  if (options.body !== undefined && !(options.body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+  }
+  const response = await fetch(API + path, {credentials:"include", ...options, headers});
   let data = {};
   try { data = await response.json(); } catch (_) {}
   if (!response.ok) throw new Error(data.error || "No se pudo completar la operación.");
