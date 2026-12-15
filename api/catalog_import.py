@@ -137,7 +137,7 @@ def list_imported_products():
             "featured": bool(row[8]),
         })
     return jsonify({"count": len(products), "products": products}), 200, {
-        "Cache-Control": "public, max-age=60"
+        "Cache-Control": "no-store"
     }
 
 
