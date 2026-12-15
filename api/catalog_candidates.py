@@ -30,8 +30,8 @@ def ensure_tables(conn):
 
 def authorized():
     if session.get("admin_authenticated") is True:
-        expected = os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com").rstrip("/")
-        return request.headers.get("Origin", "").rstrip("/") == expected
+        # Use the same normalized origin check as the import panel.
+        return catalog_import._admin_origin_allowed()
     return oauth._admin_authorized() is True
 
 def valid_https(value, affiliate=False):
