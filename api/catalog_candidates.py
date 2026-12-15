@@ -30,7 +30,10 @@ def ensure_tables(conn):
 
 def authorized():
     if session.get("admin_authenticated") is True:
-        # Use the same normalized origin check as the import panel.
+        # Listing candidates is read-only; browsers may omit Origin on GET.
+        # Keep strict Origin validation for every state-changing request.
+        if request.method in {"GET", "HEAD", "OPTIONS"}:
+            return True
         return catalog_import._admin_origin_allowed()
     return oauth._admin_authorized() is True
 
