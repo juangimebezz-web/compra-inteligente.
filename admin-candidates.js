@@ -1,0 +1,73 @@
+(() => {
+"use strict";
+const API = "https://compra-inteligente-catalog-api-z24f.onrender.com";
+const $ = id => document.getElementById(id);
+const state = { candidates: [] };
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path, options={}) {
+  const response = await fetch(API + path, {credentials:"include", ...options, headers:{...(options.headers||{}), ...(options.body instanceof FormData ? {} : {"Content-Type":"application/json"})}});
+  let data = {};
+  try { data = await response.json(); } catch (_) {}
+  if (!response.ok) throw new Error(data.error || "No se pudo completar la operación.");
+  return data;
+}
+function status(id, message, error=false) { const el=$(id); el.textContent=message; el.style.color=error?"#b42318":"#167344"; }
+function showApp() { $("login").classList.add("hidden"); $("app").classList.remove("hidden"); load(); }
+async function checkSession() {
+  try { const data=await api("/api/admin/session"); if(data.authenticated) showApp(); }
+  catch (_) {}
+}
+$("loginBtn").addEventListener("click", async () => {
+  status("loginStatus","Ingresando...");
+  try { await api("/api/admin/session/login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})}); $("password").value=""; showApp(); }
+  catch(e){status("loginStatus",e.message,true);}
+});
+$("logoutBtn").addEventListener("click",async()=>{try{await api("/api/admin/session/logout",{method:"POST",body:"{}"});}catch(_){} $("app").classList.add("hidden");$("login").classList.remove("hidden");status("loginStatus","Sesión cerrada.");});
+function formCandidate() {
+ return {id:$("id").value.trim(),name:$("name").value.trim(),category:$("category").value.trim(),price:$("price").value.trim(),currency:"ARS",description:$("description").value.trim(),image:$("image").value.trim(),source_url:$("source").value.trim()};
+}
+$("addBtn").addEventListener("click",async()=>{
+ status("addStatus","Guardando...");
+ try { const data=await api("/api/admin/candidates",{method:"POST",body:JSON.stringify({candidates:[formCandidate()]})}); status("addStatus",data.message); ["id","name","category","price","image","source","description"].forEach(k=>$(k).value=""); await load(); }
+ catch(e){status("addStatus",e.message,true);}
+});
+$("bulkBtn").addEventListener("click",async()=>{
+ status("bulkStatus","Revisando lote...");
+ try { const items=JSON.parse($("bulk").value); if(!Array.isArray(items)) throw new Error("El contenido debe ser una lista JSON."); const data=await api("/api/admin/candidates",{method:"POST",body:JSON.stringify({candidates:items})}); status("bulkStatus",data.message+" ("+data.saved+")"); $("bulk").value=""; await load(); }
+ catch(e){status("bulkStatus",e.message,true);}
+});
+$("refreshBtn").addEventListener("click",load);
+async function load(){
+ status("globalStatus","Actualizando...");
+ try {
+  const data=await api("/api/admin/candidates"); state.candidates=data.candidates||[];
+  const pending=state.candidates.filter(x=>x.status!=="published").length;
+  $("count").textContent=state.candidates.length;$("pending").textContent=pending;$("published").textContent=state.candidates.length-pending;
+  render();status("globalStatus","Lista actualizada.");
+ } catch(e){status("globalStatus",e.message,true);$("items").innerHTML='<p class="muted">No se pudieron cargar los candidatos.</p>';}
+}
+function render(){
+ if(!state.candidates.length){$("items").innerHTML='<p class="muted">Todavía no hay candidatos guardados.</p>';return;}
+ $("items").innerHTML=state.candidates.map(item=>{
+  const image=item.image?'<img src="'+escapeHtml(item.image)+'" alt="">':'<div style="width:76px;height:76px;background:#f1f4f8;border-radius:8px;display:grid;place-items:center;color:#8a99aa">Foto</div>';
+  const published=item.status==="published";
+  return '<article class="item">'+image+'<div><h3>'+escapeHtml(item.name)+'</h3><p>'+escapeHtml(item.category)+' · ID '+escapeHtml(item.id)+(item.price!==null?' · $'+escapeHtml(item.price):'')+'</p><p>'+escapeHtml(item.description||"Sin descripción")+'</p><span class="tag '+(published?'ok':'')+'">'+(published?'Publicado':'Pendiente de enlace afiliado')+'</span>'+
+   (published?'<p>Enlace afiliado guardado.</p>':'<div class="row"><input id="aff-'+escapeHtml(item.id)+'" placeholder="Pegá el enlace afiliado HTTPS"><button class="btn" data-publish="'+escapeHtml(item.id)+'">Verificar y publicar</button><button class="btn danger" data-delete="'+escapeHtml(item.id)+'">Eliminar</button></div>')+
+  '</div></article>';
+ }).join("");
+ document.querySelectorAll("[data-publish]").forEach(btn=>btn.addEventListener("click",()=>publish(btn.dataset.publish)));
+ document.querySelectorAll("[data-delete]").forEach(btn=>btn.addEventListener("click",()=>remove(btn.dataset.delete)));
+}
+async function publish(id){
+ const field=$("aff-"+id); if(!field || !field.value.trim()){status("globalStatus","Pegá primero el enlace afiliado.",true);return;}
+ if(!confirm("¿Confirmás que este enlace fue generado desde tu cuenta de Afiliados y Creadores y corresponde a este producto?")) return;
+ try{const data=await api("/api/admin/candidates/"+encodeURIComponent(id)+"/publish",{method:"POST",body:JSON.stringify({affiliate_url:field.value.trim()})});status("globalStatus",data.message);await load();}
+ catch(e){status("globalStatus",e.message,true);}
+}
+async function remove(id){
+ if(!confirm("¿Eliminar este candidato pendiente?"))return;
+ try{await api("/api/admin/candidates/"+encodeURIComponent(id),{method:"DELETE"});status("globalStatus","Candidato eliminado.");await load();}
+ catch(e){status("globalStatus",e.message,true);}
+}
+checkSession();
+})();
