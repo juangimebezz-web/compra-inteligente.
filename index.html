@@ -4,108 +4,95 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffe600">
-  <meta name="description" content="Descubrí productos útiles para todos los días. Compará información y elegí tu próxima compra con Comprá Inteligente.">
+  <meta name="description" content="Encontrá ofertas y productos útiles en Comprá Inteligente. Explorá opciones y visitá Mercado Libre para comprar.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Comprá Inteligente | Productos útiles para tu día a día">
-  <meta property="og:description" content="Recomendaciones simples, información clara y acceso directo a la tienda.">
-  <title>Comprá Inteligente | Productos útiles para tu día a día</title>
+  <meta property="og:title" content="Comprá Inteligente">
+  <meta property="og:description" content="Encontrá productos útiles y ofertas en un solo lugar.">
+  <title>Comprá Inteligente | Ofertas y productos útiles</title>
   <link rel="stylesheet" href="styles.css">
   <script src="products.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
+  <div class="top-strip">
+    <span>✓ Comprá seguro, elegí inteligentemente</span>
+    <span class="top-strip-right">★ Ofertas y productos seleccionados <span class="top-divider">|</span> Enlaces afiliados</span>
+  </div>
   <header class="site-header">
     <a class="brand" href="#" aria-label="Comprá Inteligente, inicio">
-      <span class="brand-mark">CI</span>
-      <span>Comprá <strong>Inteligente</strong></span>
+      <span class="brand-mark" aria-hidden="true">🛒</span>
+      <span class="brand-name">Comprá<br><strong>Inteligente</strong><small>Tu espacio de compras online</small></span>
     </a>
-    <nav class="main-nav" aria-label="Navegación principal">
-      <a class="nav-home" href="#">Inicio</a>
-      <a href="#catalogo">Productos</a>
-      <a href="#como-funciona">Cómo funciona</a>
-    </nav>
-    <a class="header-link" href="#catalogo">Explorar <span aria-hidden="true">→</span></a>
+    <label class="header-search" aria-label="Buscar productos">
+      <span aria-hidden="true">⌕</span>
+      <input id="search-input" type="search" placeholder="Buscar productos..." autocomplete="off">
+      <a href="#catalogo" class="search-submit">⌕ <span>Buscar</span></a>
+    </label>
+    <div class="affiliate-mark"><span aria-hidden="true">🤝</span><span>Enlaces afiliados de<br><strong>Mercado Libre</strong></span></div>
   </header>
 
+  <nav class="main-nav" aria-label="Navegación principal">
+    <a class="nav-active" href="#">⌂ <span>Inicio</span></a>
+    <a href="#categorias">▦ <span>Categorías</span></a>
+    <a href="#destacados">★ <span>Ofertas</span></a>
+    <a href="#destacados">✦ <span>Destacados</span></a>
+    <a href="#como-funciona">♥ <span>Cómo funciona</span></a>
+  </nav>
+
   <main>
-    <section class="hero">
+    <section class="hero-banner">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-dot"></span> COMPRAS MÁS SIMPLES, ELECCIONES MÁS CLARAS</p>
-        <h1>Encontrá productos que <span>te hacen el día más fácil.</span></h1>
-        <p class="hero-description">Ideas útiles para tu casa, tu rutina y mucho más. Mirá opciones, conocé sus características y elegí con tranquilidad.</p>
-        <div class="hero-actions">
-          <a class="primary-button" href="#catalogo">Descubrir productos <span aria-hidden="true">→</span></a>
-          <span class="hero-caption">Una selección práctica para todos los días.</span>
-        </div>
-        <div class="hero-proof">
-          <span><b>✓</b> Información clara</span>
-          <span><b>✓</b> Acceso directo a la tienda</span>
-        </div>
+        <p class="hero-kicker">DESCUBRÍ · COMPARÁ · ELEGÍ</p>
+        <h1>Comprá <em>Inteligente</em></h1>
+        <p class="hero-lead">Encontrá productos útiles y buenas oportunidades de Mercado Libre en un solo lugar.</p>
+        <div class="hero-promise">✓ Calidad · Precio · Información clara</div>
+        <a href="#catalogo" class="hero-cta">Explorar productos <span>→</span></a>
       </div>
-      <div class="hero-art" aria-label="Algunos productos de nuestro catálogo">
-        <div class="hero-glow"></div>
-        <div class="showcase-card">
-          <div class="showcase-top"><span class="showcase-pill">SELECCIÓN PRÁCTICA</span><span class="showcase-spark" aria-hidden="true">✳</span></div>
-          <div class="showcase-products">
-            <div class="showcase-product showcase-tools">
-              <img src="https://acdn-us.mitiendanube.com/stores/006/281/009/products/2406141723429390-d-5beac5c4ffc2663e2f17544287606786-1024-1024.webp" alt="Set de herramientas de 46 piezas" loading="lazy">
-              <span>Para tu casa</span>
-            </div>
-            <div class="showcase-product showcase-grooming">
-              <img src="https://d1blmgc4psac6k.cloudfront.net//1000x1000-CORTPE16-7.jpg" alt="Cortadora de pelo Gadnic CP160" loading="lazy">
-              <span>Para tu rutina</span>
-            </div>
-          </div>
-          <div class="showcase-bottom"><span class="showcase-check">✓</span><div><strong>Elegí lo que necesitás</strong><small>Conocé cada producto antes de comprar.</small></div></div>
-        </div>
-        <div class="floating-note"><span>✦</span> Ideas que sirven</div>
+      <div class="hero-visual" aria-label="Productos destacados">
+        <div class="hero-yellow-disc"><span>★</span><strong>Elegí mejor<br>cada día</strong></div>
+        <div class="hero-product hero-product-main"><img src="https://acdn-us.mitiendanube.com/stores/006/281/009/products/2406141723429390-d-5beac5c4ffc2663e2f17544287606786-1024-1024.webp" alt="Kit de herramientas" loading="lazy"></div>
+        <div class="hero-product hero-product-small"><img src="https://d1blmgc4psac6k.cloudfront.net//1000x1000-CORTPE16-7.jpg" alt="Cortadora de cabello" loading="lazy"></div>
       </div>
     </section>
 
-    <section class="benefit-bar" aria-label="Ventajas de Comprá Inteligente">
-      <div><span class="benefit-icon">⌕</span><p><strong>Explorá opciones</strong><small>Buscá por nombre o categoría.</small></p></div>
-      <div><span class="benefit-icon">◎</span><p><strong>Conocé los detalles</strong><small>Leé la información de cada artículo.</small></p></div>
-      <div><span class="benefit-icon">↗</span><p><strong>Comprá en la tienda</strong><small>Continuá en el sitio vendedor.</small></p></div>
-    </section>
-
-    <section class="featured-section" aria-labelledby="featured-title">
+    <section class="featured-section" id="destacados" aria-labelledby="featured-title">
       <div class="section-heading">
-        <div><p class="eyebrow">PARA EMPEZAR</p><h2 id="featured-title">Una selección para descubrir</h2></div>
-        <a class="text-link" href="#catalogo">Ver todo el catálogo <span aria-hidden="true">→</span></a>
+        <div><p class="eyebrow">SELECCIÓN PARA VOS</p><h2 id="featured-title">★ Productos destacados</h2></div>
+        <a class="text-link" href="#catalogo">Ver todos los productos →</a>
       </div>
-      <p class="featured-note">Productos útiles que pueden acompañarte en el día a día. Los precios y la disponibilidad pueden cambiar; confirmalos en la tienda antes de comprar.</p>
-      <div class="product-grid" id="featured-grid"></div>
+      <div class="product-grid featured-grid" id="featured-grid"></div>
     </section>
 
     <section class="catalog-section" id="catalogo">
-      <div class="section-heading">
-        <div><p class="eyebrow">ENCONTRÁ TU PRÓXIMA COMPRA</p><h2>Explorá el catálogo</h2></div>
+      <div class="catalog-title">
+        <div><p class="eyebrow">EXPLORÁ NUESTRAS CATEGORÍAS</p><h2>Todos los productos</h2></div>
         <span class="result-count" id="result-count" aria-live="polite"></span>
       </div>
-      <div class="catalog-tools">
-        <label class="search-box">
-          <span aria-hidden="true">⌕</span>
-          <input id="search-input" type="search" placeholder="Buscá un producto..." autocomplete="off">
-        </label>
-        <div class="category-list" id="category-list" aria-label="Filtrar por categoría"></div>
+      <div class="catalog-layout">
+        <aside class="category-sidebar" id="categorias">
+          <h3>☰ Categorías</h3>
+          <div class="category-list" id="category-list" aria-label="Filtrar por categoría"></div>
+        </aside>
+        <div class="catalog-results">
+          <label class="catalog-search"><span aria-hidden="true">⌕</span><input id="catalog-search-placeholder" type="search" placeholder="Encontrá lo que estás buscando..." disabled aria-label="Usá el buscador superior"></label>
+          <div class="product-grid" id="product-grid"></div>
+          <p class="empty-state" id="empty-state" hidden>No encontramos productos con esa búsqueda. Probá con otra palabra o categoría.</p>
+        </div>
       </div>
-      <div class="product-grid" id="product-grid"></div>
-      <p class="empty-state" id="empty-state" hidden>No encontramos productos con esa búsqueda. Probá con otra palabra.</p>
     </section>
 
-    <section class="trust-strip" id="como-funciona" aria-labelledby="trust-title">
-      <div class="trust-intro"><p class="eyebrow">ASÍ DE SIMPLE</p><h2 id="trust-title">Elegir bien empieza con buena información.</h2></div>
-      <div><span class="trust-icon">01</span><p><strong>Descubrí</strong><small>Explorá productos y categorías.</small></p></div>
-      <div><span class="trust-icon">02</span><p><strong>Informate</strong><small>Revisá características y precio de referencia.</small></p></div>
-      <div><span class="trust-icon">03</span><p><strong>Decidí</strong><small>Si te interesa, seguí a la tienda para comprar.</small></p></div>
+    <section class="trust-strip" id="como-funciona" aria-label="Ventajas">
+      <div><span class="trust-icon">✓</span><p><strong>Información clara</strong><small>Conocé los detalles del producto.</small></p></div>
+      <div><span class="trust-icon">↗</span><p><strong>Compra en Mercado Libre</strong><small>Visitá la publicación del vendedor.</small></p></div>
+      <div><span class="trust-icon">★</span><p><strong>Ofertas seleccionadas</strong><small>Encontrá ideas para todos los días.</small></p></div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <a class="brand footer-brand" href="#"><span class="brand-mark">CI</span><span>Comprá <strong>Inteligente</strong></span></a>
-    <p>Productos útiles. Información clara. Elegí a tu manera.</p>
-    <p class="disclosure">Aviso: algunos enlaces de esta página son enlaces de afiliado. Si comprás a través de ellos, podemos recibir una comisión sin costo adicional para vos. Los precios y la disponibilidad pueden cambiar; verificá los datos en la tienda antes de comprar.</p>
-    <small>© <span id="current-year"></span> Comprá Inteligente</small>
+    <a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true">🛒</span><span class="brand-name">Comprá<br><strong>Inteligente</strong></span></a>
+    <p>Tu espacio para descubrir productos y comprar inteligentemente.</p>
+    <p class="disclosure">Aviso: algunos enlaces son afiliados. Si realizás una compra a través de ellos, podemos recibir una comisión sin costo adicional para vos. Los precios y la disponibilidad pueden cambiar; confirmalos en Mercado Libre antes de comprar.</p>
+    <small>© <span id="current-year"></span> Comprá Inteligente · Enlaces afiliados de Mercado Libre</small>
   </footer>
 </body>
 </html>
