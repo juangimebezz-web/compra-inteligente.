@@ -20,19 +20,19 @@ function productCards(products) {
     const safeCategory = escapeHtml(product.category);
     const safeUrl = safeAffiliateUrl(product.affiliateUrl);
     const safeImage = safeImageUrl(product.image);
-    return \`<article class="product-card">
+    return `<article class="product-card">
       <div class="product-visual">
-        <span class="product-category">\${safeCategory}</span>
-        <span class="product-symbol" aria-hidden="true">\${escapeHtml(product.symbol || "🛍️")}</span>
-        \${safeImage ? \`<img class="product-photo" src="\${safeImage}" alt="\${safeName}" loading="lazy" onerror="this.hidden=true">\` : ""}
+        <span class="product-category">${safeCategory}</span>
+        <span class="product-symbol" aria-hidden="true">${escapeHtml(product.symbol || "🛍️")}</span>
+        ${safeImage ? `<img class="product-photo" src="${safeImage}" alt="${safeName}" loading="lazy" onerror="this.hidden=true">` : ""}
       </div>
       <div class="product-info">
-        <h3>\${safeName}</h3>
-        <p class="product-description">\${safeDescription}</p>
-        <p class="product-price">\${product.price == null ? "Consultar precio" : formatPrice(product)}</p>
-        <a class="buy-button" href="\${safeUrl}" target="_blank" rel="sponsored nofollow noopener">Ver en la tienda <span aria-hidden="true">↗</span></a>
+        <h3>${safeName}</h3>
+        <p class="product-description">${safeDescription}</p>
+        <p class="product-price">${product.price == null ? "Consultar precio" : formatPrice(product)}</p>
+        <a class="buy-button" href="${safeUrl}" target="_blank" rel="sponsored nofollow noopener">Ver en la tienda <span aria-hidden="true">↗</span></a>
       </div>
-    </article>\`;
+    </article>`;
   }).join("");
 }
 
@@ -43,7 +43,7 @@ function renderCategoryFilters() {
     .sort((a, b) => a.localeCompare(b, "es-AR"));
   const buttons = ["Todos", ...categories].map(category => {
     const active = category === activeCategory;
-    return \`<button class="category-chip\${active ? " active" : ""}" data-category="\${escapeHtml(category)}" type="button" aria-pressed="\${active}">\${escapeHtml(category)}</button>\`;
+    return `<button class="category-chip${active ? " active" : ""}" data-category="${escapeHtml(category)}" type="button" aria-pressed="${active}">${escapeHtml(category)}</button>`;
   });
   categoryList.innerHTML = buttons.join("");
 }
