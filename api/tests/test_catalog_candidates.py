@@ -18,6 +18,7 @@ class CandidateRoutesTests(unittest.TestCase):
         self.env = patch.dict(os.environ, {
             "OAUTH_ADMIN_USERNAME": "catalog-admin",
             "OAUTH_ADMIN_PASSWORD": "test-only-password",
+            "CORS_ORIGIN": "https://compra-inteligente-zy8p.onrender.com/",
         }, clear=False)
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -40,6 +41,30 @@ class CandidateRoutesTests(unittest.TestCase):
 
     def test_candidates_require_admin_authentication(self):
         response = self.client.get("/api/admin/candidates")
+        self.assertEqual(response.status_code, 401)
+
+    def test_cookie_session_allows_candidate_list_from_configured_origin(self):
+        with self.client.session_transaction() as sess:
+            sess["admin_authenticated"] = True
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        connection.execute.return_value.fetchall.return_value = []
+        with patch("catalog_candidates.oauth._db", return_value=connection):
+            response = self.client.get(
+                "/api/admin/candidates",
+                headers={"Origin": "https://compra-inteligente-zy8p.onrender.com"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["count"], 0)
+
+    def test_cookie_session_rejects_candidate_list_from_untrusted_origin(self):
+        with self.client.session_transaction() as sess:
+            sess["admin_authenticated"] = True
+        response = self.client.get(
+            "/api/admin/candidates",
+            headers={"Origin": "https://sitio-no-autorizado.example"},
+        )
         self.assertEqual(response.status_code, 401)
 
     def test_save_candidate_does_not_publish_it(self):
