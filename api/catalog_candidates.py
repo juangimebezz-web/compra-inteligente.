@@ -1,14 +1,46 @@
 import os
 import re
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from html.parser import HTMLParser
 from urllib.parse import urlparse
 
+import requests
 from flask import Blueprint, jsonify, request, session
 import mercadolibre_oauth as oauth
 import catalog_import
 
 bp = Blueprint("catalog_candidates", __name__)
 AFFILIATE_HOSTS = {"meli.la", "mercadolibre.com.ar", "www.mercadolibre.com.ar", "articulo.mercadolibre.com.ar"}
+PRODUCT_HOSTS = {"meli.la", "mercadolibre.com.ar", "www.mercadolibre.com.ar", "articulo.mercadolibre.com.ar"}
+PRODUCT_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CompraInteligente/1.0)", "Accept": "text/html,application/xhtml+xml"}
+
+class ProductMetadataParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.meta = {}
+        self.title_parts = []
+        self.in_title = False
+        self.canonical = ""
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag.lower() == "meta":
+            key = (values.get("property") or values.get("name") or "").strip().lower()
+            content = (values.get("content") or "").strip()
+            if key and content:
+                self.meta.setdefault(key, content)
+        elif tag.lower() == "link" and "canonical" in (values.get("rel") or "").lower():
+            self.canonical = values.get("href") or ""
+        elif tag.lower() == "title":
+            self.in_title = True
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "title":
+            self.in_title = False
+
+    def handle_data(self, data):
+        if self.in_title and data.strip():
+            self.title_parts.append(data.strip())
 
 def ensure_tables(conn):
     conn.execute("""
@@ -30,8 +62,6 @@ def ensure_tables(conn):
 
 def authorized():
     if session.get("admin_authenticated") is True:
-        # Listing candidates is read-only; browsers may omit Origin on GET.
-        # Keep strict Origin validation for every state-changing request.
         if request.method in {"GET", "HEAD", "OPTIONS"}:
             return True
         return catalog_import._admin_origin_allowed()
@@ -72,6 +102,66 @@ def clean_product(data):
         "source": valid_https(data.get("source_url")),
     }
 
+def extract_product_metadata(url):
+    original = valid_https(url)
+    initial_host = (urlparse(original).hostname or "").lower()
+    if initial_host not in PRODUCT_HOSTS:
+        raise ValueError("Pegá un enlace de Mercado Libre o meli.la.")
+    try:
+        response = requests.get(original, headers=PRODUCT_HEADERS, timeout=15, allow_redirects=True)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise ValueError("No pudimos abrir esa publicación de Mercado Libre. Revisá el enlace e intentá otra vez.") from exc
+
+    final_url = valid_https(response.url)
+    final_host = (urlparse(final_url).hostname or "").lower()
+    if final_host not in PRODUCT_HOSTS:
+        raise ValueError("El enlace no terminó en una publicación de Mercado Libre.")
+    parser = ProductMetadataParser()
+    parser.feed(response.text[:2_000_000])
+    meta = parser.meta
+    canonical = parser.canonical or final_url
+    product_id_match = re.search(r"\bMLA(?:U)?-?\d{6,}\b", final_url + " " + canonical + " " + response.text[:2_000_000], re.I)
+    if not product_id_match:
+        raise ValueError("No pudimos identificar el código del producto en esa publicación.")
+    product_id = product_id_match.group(0).replace("-", "").upper()
+
+    name = meta.get("og:title") or meta.get("twitter:title") or " ".join(parser.title_parts)
+    name = re.sub(r"\s*[|·-]\s*Mercado\s*Libre.*$", "", name, flags=re.I).strip()
+    if not name:
+        raise ValueError("Mercado Libre no entregó el nombre del producto en esa página.")
+    name = name[:180]
+
+    image = meta.get("og:image") or meta.get("twitter:image") or ""
+    if image.startswith("//"):
+        image = "https:" + image
+    elif image.startswith("http://"):
+        image = "https://" + image[len("http://"):]
+    if image:
+        image = valid_https(image)
+
+    description = meta.get("og:description") or meta.get("description") or ""
+    category = (meta.get("product:category") or meta.get("og:category") or meta.get("category") or "").strip()
+    category = category[:80] or "Sin categoría"
+    raw_price = meta.get("product:price:amount") or meta.get("og:price:amount") or meta.get("price") or ""
+    price = None
+    if raw_price:
+        normalized = raw_price.replace(",", ".")
+        try:
+            parsed = Decimal(normalized)
+            if parsed.is_finite() and parsed >= 0:
+                price = parsed
+        except InvalidOperation:
+            pass
+    currency = (meta.get("product:price:currency") or meta.get("og:price:currency") or "ARS").upper()
+    if not re.fullmatch(r"[A-Z]{3}", currency):
+        currency = "ARS"
+    return {
+        "id": product_id, "name": name, "category": category,
+        "description": description[:2000], "price": price,
+        "currency": currency, "image": image, "source_url": final_url,
+    }
+
 @bp.get("/api/admin/candidates")
 def list_candidates():
     if not authorized():
@@ -87,6 +177,36 @@ def list_candidates():
         ]}), 200, {"Cache-Control":"no-store"}
     except Exception:
         return jsonify({"error":"No se pudieron consultar los candidatos."}), 503
+
+@bp.post("/api/admin/candidates/import-link")
+def import_candidate_link():
+    if not authorized():
+        return jsonify({"error":"Necesitás iniciar sesión como administrador."}), 401
+    payload = request.get_json(silent=True) or {}
+    try:
+        source_url = valid_https(payload.get("url"))
+        if not source_url:
+            raise ValueError("Pegá el enlace del producto.")
+        product = extract_product_metadata(source_url)
+        with oauth._db() as conn:
+            ensure_tables(conn)
+            cursor = conn.execute("""INSERT INTO catalog_candidates
+                (id,name,category,description,price,currency,image_url,source_url,status,updated_at)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'pending',NOW())
+                ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,category=EXCLUDED.category,
+                description=EXCLUDED.description,price=EXCLUDED.price,currency=EXCLUDED.currency,
+                image_url=EXCLUDED.image_url,source_url=EXCLUDED.source_url,updated_at=NOW()
+                WHERE catalog_candidates.status <> 'published'
+                RETURNING id""",
+                (product["id"],product["name"],product["category"],product["description"],product["price"],
+                 product["currency"],product["image"],product["source_url"]))
+            if cursor.fetchone() is None:
+                raise ValueError("Este producto ya está publicado; no modificamos la ficha existente.")
+        return jsonify({"success":True,"message":"Producto detectado y guardado como candidato. Revisá los datos antes de publicarlo.","candidate":product}), 200
+    except ValueError as exc:
+        return jsonify({"error":str(exc)}), 400
+    except Exception:
+        return jsonify({"error":"No se pudo guardar el candidato. Intentá nuevamente."}), 503
 
 @bp.post("/api/admin/candidates")
 def save_candidates():
