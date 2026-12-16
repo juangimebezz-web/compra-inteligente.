@@ -82,6 +82,29 @@ class CandidateRoutesTests(unittest.TestCase):
         self.assertIn("catalog_candidates", sql)
         self.assertNotIn("INSERT INTO catalog_products", sql)
 
+    def test_update_pending_candidate_category_and_price(self):
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        connection.execute.return_value.fetchone.return_value = ("MLA123456789",)
+        with patch("catalog_candidates.oauth._db", return_value=connection):
+            response = self.client.patch(
+                "/api/admin/candidates/MLA123456789",
+                json={"category": "Herramientas", "price": "$ 8.879"},
+                headers={"Authorization": self.auth},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("UPDATE catalog_candidates", connection.execute.call_args.args[0])
+        self.assertEqual(connection.execute.call_args.args[1], ("Herramientas", Decimal("8879"), "MLA123456789"))
+
+    def test_update_candidate_requires_category(self):
+        response = self.client.patch(
+            "/api/admin/candidates/MLA123456789",
+            json={"category": "", "price": "8879"},
+            headers={"Authorization": self.auth},
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_publish_creates_catalog_table_and_does_not_overwrite_existing_products(self):
         connection = MagicMock()
         connection.__enter__.return_value = connection
