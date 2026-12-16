@@ -1,4 +1,5 @@
 import base64
+from decimal import Decimal
 import os
 import sys
 import unittest
@@ -181,7 +182,7 @@ class CandidateRoutesTests(unittest.TestCase):
         candidate = response.get_json()["candidate"]
         self.assertEqual(candidate["id"], "MLA123456789")
         self.assertEqual(candidate["name"], "Producto de prueba")
-        self.assertEqual(candidate["price"], Decimal("12999.50"))
+        self.assertEqual(candidate["price"], "12999.50")
         self.assertEqual(candidate["image"], "https://http2.mlstatic.com/foto.webp")
         self.assertIn("INSERT INTO catalog_candidates", connection.execute.call_args.args[0])
         get_page.assert_called_once()
