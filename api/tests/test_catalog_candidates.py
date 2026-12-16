@@ -2,6 +2,7 @@ import base64
 import os
 import sys
 import unittest
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -185,6 +186,33 @@ class CandidateRoutesTests(unittest.TestCase):
         self.assertEqual(candidate["image"], "https://http2.mlstatic.com/foto.webp")
         self.assertIn("INSERT INTO catalog_candidates", connection.execute.call_args.args[0])
         get_page.assert_called_once()
+
+    def test_import_link_reads_jsonld_and_removes_price_from_title(self):
+        html = """
+        <html><head>
+        <meta property="og:title" content="Set De Herramientas Juego De Tubos Llaves Y Puntas 46 Piezas Verde - $ 8.879">
+        <script type="application/ld+json">
+        {"@context":"https://schema.org","@type":"Product",
+         "name":"Set De Herramientas Juego De Tubos Llaves Y Puntas 46 Piezas Verde",
+         "category":"Herramientas",
+         "image":"https://http2.mlstatic.com/set.webp",
+         "offers":{"@type":"Offer","price":"8879","priceCurrency":"ARS"}}
+        </script>
+        <link rel="canonical" href="https://www.mercadolibre.com.ar/p/MLA123456789">
+        </head></html>
+        """
+        response_page = MagicMock()
+        response_page.url = "https://www.mercadolibre.com.ar/social/example"
+        response_page.text = html
+        response_page.raise_for_status.return_value = None
+        with patch("catalog_candidates.requests.get", return_value=response_page):
+            from catalog_candidates import extract_product_metadata
+            product = extract_product_metadata("https://meli.la/example")
+        self.assertEqual(product["name"], "Set De Herramientas Juego De Tubos Llaves Y Puntas 46 Piezas Verde")
+        self.assertEqual(product["category"], "Herramientas")
+        self.assertEqual(product["price"], Decimal("8879"))
+        self.assertEqual(product["image"], "https://http2.mlstatic.com/set.webp")
+        self.assertEqual(product["source_url"], "https://meli.la/example")
 
     def test_import_link_rejects_non_mercadolibre_hosts(self):
         response = self.client.post(
