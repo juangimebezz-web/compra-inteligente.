@@ -1,5 +1,4 @@
 import base64
-from decimal import Decimal
 import os
 import sys
 import unittest
