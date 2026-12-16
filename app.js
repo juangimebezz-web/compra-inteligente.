@@ -95,7 +95,9 @@ function safeImageUrl(value) {
 function safeAffiliateUrl(value) {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" ? escapeHtml(url.href) : "#";
+    const host = url.hostname.toLowerCase();
+    const allowed = host === "meli.la" || host === "mercadolibre.com.ar" || host.endsWith(".mercadolibre.com.ar");
+    return url.protocol === "https:" && allowed ? escapeHtml(url.href) : "#";
   } catch {
     return "#";
   }
@@ -184,31 +186,67 @@ function installLlosSearchPanel() {
     .llos-result .product-description{min-height:0}
     .llos-reason{font-size:11px;line-height:1.5;color:#52636e;margin:0 0 12px}
     .llos-disclaimer{font-size:10px;line-height:1.6;color:#74818a;margin:16px 0 0}
-    @media(max-width:760px){.llos-panel{margin:18px;padding:17px}.llos-results{grid-template-columns:1fr}.llos-result .product-visual{height:160px}.llos-panel h2{font-size:19px}}
-  `;
-  document.head.appendChild(style);
+    @media(max-width:760px){.llos-panel{margin:18px;const LLOS_STOPWORDS = new Set([
+  "para", "con", "sin", "una", "uno", "unos", "unas", "que", "del", "las", "los",
+  "por", "como", "quiero", "busco", "necesito", "mejor", "barato", "economico",
+  "economica", "opcion", "opciones", "comprar", "compra", "de", "el", "la", "un"
+]);
+
+const LLOS_SYNONYMS = {
+  "ventilacion": "ventilador",
+  "ventiladores": "ventilador",
+  "e-bike": "bicicleta",
+  "ebike": "bicicleta",
+  "bicicletas": "bicicleta",
+  "herramientas": "herramienta",
+  "kits": "kit",
+  "reposeras": "reposera",
+  "sillas": "silla",
+  "cortadora": "cortadora"
+};
+
+function llosNormalize(value) {
+  return String(value || "").toLocaleLowerCase("es-AR")
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function llosTokens(value) {
-  return String(value || "").toLocaleLowerCase("es-AR")
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-    .split(/[^a-z0-9]+/).filter(word => word.length > 2);
+  return llosNormalize(value).split(/\\s+/)
+    .filter(word => word.length > 2 && !LLOS_STOPWORDS.has(word))
+    .map(word => LLOS_SYNONYMS[word] || word);
 }
 
-function llosScore(product, queryTokens, fullQuery) {
+function llosProductText(product) {
+  return llosTokens([
+    product.name, product.category, product.description,
+    ...(Array.isArray(product.attributes) ? product.attributes : [])
+  ].join(" "));
+}
+
+function llosScore(product, queryTokens) {
   const name = llosTokens(product.name);
   const category = llosTokens(product.category);
   const description = llosTokens(product.description);
   let score = 0;
+  let matched = 0;
   for (const token of queryTokens) {
-    if (name.includes(token)) score += 5;
-    else if (category.includes(token)) score += 3;
-    else if (description.includes(token)) score += 1;
+    if (name.includes(token)) { score += 6; matched += 1; }
+    else if (category.includes(token)) { score += 4; matched += 1; }
+    else if (description.includes(token)) { score += 1; matched += 1; }
   }
-  const normalizedName = String(product.name || "").toLocaleLowerCase("es-AR").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
-  if (fullQuery.length >= 4 && normalizedName.includes(fullQuery)) score += 4;
-  if (product.price != null && Number(product.price) > 0) score += 0.25;
-  return score;
+  return { score, matched, coverage: queryTokens.length ? matched / queryTokens.length : 0 };
+}
+
+function llosMainIntent(tokens) {
+  const known = ["ventilador", "bicicleta", "herramienta", "kit", "reposera", "silla", "cortadora", "secaplatos"];
+  return tokens.find(token => known.includes(token)) || tokens[0] || "";
+}
+
+function llosComparable(a, b) {
+  const typeA = a.product.productType || a.product.category || "";
+  const typeB = b.product.productType || b.product.category || "";
+  return llosNormalize(typeA) === llosNormalize(typeB);
 }
 
 function renderLlosRecommendations() {
@@ -220,18 +258,27 @@ function renderLlosRecommendations() {
     panel.hidden = true;
     return;
   }
-  const normalizedQuery = query.toLocaleLowerCase("es-AR").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+
+  const intent = llosMainIntent(tokens);
+  const attributeWords = new Set(["silencioso", "silenciosa", "bajo", "consumo", "ahorro", "potente", "inalambrico", "inalambrica", "liviano", "liviana", "plegable", "resistente"]);
+  const requestedAttributes = tokens.filter(token => attributeWords.has(token));
   const candidates = (window.PRODUCTS || [])
-    .filter(product => product && product.affiliateUrl && product.name)
-    .map(product => ({ product, score: llosScore(product, tokens, normalizedQuery) }))
-    .filter(item => item.score >= Math.max(2, tokens.length))
-    .sort((a, b) => b.score - a.score);
+    .filter(product => product && product.name && safeAffiliateUrl(product.affiliateUrl) !== "#")
+    .map(product => ({ product, ...llosScore(product, tokens) }))
+    .filter(item => {
+      const text = llosProductText(item.product);
+      const intentMatch = !intent || text.includes(intent);
+      return intentMatch && item.score > 0 && item.coverage >= (requestedAttributes.length ? 0.25 : 0.5);
+    })
+    .sort((a, b) => b.score - a.score || a.product.name.localeCompare(b.product.name, "es-AR"));
+
   const results = document.getElementById("llos-results");
   const summary = document.getElementById("llos-summary");
   panel.hidden = false;
+
   if (!candidates.length) {
-    summary.textContent = "Todavía no tenemos una opción afiliada suficientemente relacionada con esa búsqueda.";
-    results.innerHTML = '<p class="empty-state">No encontramos una coincidencia adecuada en nuestro catálogo afiliado. No te mostraremos publicaciones sin enlace afiliado verificado.</p>';
+    summary.textContent = "No encontramos una opción afiliada con coincidencia suficiente.";
+    results.innerHTML = '<p class="empty-state">No hay una coincidencia adecuada en nuestro catálogo afiliado. Preferimos no recomendarte un producto que no responda a tu búsqueda.</p>';
     return;
   }
 
@@ -241,16 +288,43 @@ function renderLlosRecommendations() {
       selected.push({ ...item, label, reason });
     }
   };
-  add(candidates[0], "Mejor coincidencia", "Es la opción que más términos de tu búsqueda coincide con el nombre, la categoría y la descripción.");
-  const priced = candidates.filter(item => item.product.price != null && Number(item.product.price) > 0)
-    .sort((a, b) => Number(a.product.price) - Number(b.product.price));
-  add(priced.find(item => !selected.some(entry => entry.product.id === item.product.id)), "Alternativa de menor precio", "Es la alternativa con precio cargado más bajo entre las coincidencias. Verificá el precio final en la tienda.");
-  add(candidates.find(item => !selected.some(entry => entry.product.id === item.product.id)), "Otra opción relacionada", "También coincide con tu búsqueda y amplía las alternativas disponibles.");
 
-  summary.textContent = "LLOS comparó " + candidates.length + " producto(s) afiliado(s) relacionados de nuestro catálogo.";
+  const best = candidates[0];
+  add(best, "Coincidencia más relevante",
+    "Coincide con tu búsqueda por el nombre, la categoría o la descripción del producto.");
+
+  const comparable = candidates.filter(item => llosComparable(best, item) &&
+    item.product.price != null && Number.isFinite(Number(item.product.price)) && Number(item.product.price) > 0);
+  const cheapest = [...comparable].sort((a, b) => Number(a.product.price) - Number(b.product.price))[0];
+  if (cheapest && cheapest.product.id !== best.product.id) {
+    add(cheapest, "Menor precio cargado · comparable",
+      "Es el precio cargado más bajo entre los productos del mismo tipo encontrados. Confirmá el precio vigente en la tienda.");
+  }
+
+  const another = candidates.find(item => !selected.some(entry => entry.product.id === item.product.id));
+  add(another, "Otra opción relacionada",
+    "También presenta coincidencias con tu búsqueda. Compará sus detalles antes de decidir.");
+
+  const missingAttributes = requestedAttributes.filter(attribute =>
+    !candidates.some(item => llosProductText(item.product).includes(attribute))
+  );
+  summary.textContent = "LLOS encontró " + candidates.length +
+    " producto(s) afiliado(s) relacionados dentro de nuestro catálogo.";
   results.innerHTML = selected.map(item => `
     <article class="llos-result">
       <span class="llos-result-label">${escapeHtml(item.label)}</span>
+      ${productCards([item.product])}
+      <p class="llos-reason">${escapeHtml(item.reason)}</p>
+    </article>`).join("");
+
+  if (missingAttributes.length) {
+    results.insertAdjacentHTML("beforeend",
+      '<p class="llos-reason" style="grid-column:1/-1">No tenemos datos suficientes para verificar estas características solicitadas: ' +
+      escapeHtml(missingAttributes.join(", ")) + '. Revisá la descripción del vendedor antes de comprar.</p>');
+  }
+}
+
+installLlosSearchPanel();em.label)}</span>
       ${productCards([item.product])}
       <p class="llos-reason">${escapeHtml(item.reason)}</p>
     </article>`).join("");
