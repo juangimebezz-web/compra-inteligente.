@@ -281,3 +281,20 @@ body{background:#f5f7fa;color:var(--ink)}
   .product-info h3{font-size:11px}
   .product-price{font-size:15px}
 }
+
+
+/* Catálogo: cinco productos por fila en escritorio */
+@media(min-width:1051px){
+  .product-grid,
+  .catalog-section .product-grid,
+  .featured-section .product-grid{
+    grid-template-columns:repeat(5,minmax(0,1fr));
+  }
+}
+@media(min-width:701px) and (max-width:1050px){
+  .product-grid,
+  .catalog-section .product-grid,
+  .featured-section .product-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
