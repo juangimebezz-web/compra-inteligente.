@@ -1,3 +1,4 @@
+import json
 import os
 import re
 from decimal import Decimal, InvalidOperation
@@ -21,6 +22,9 @@ class ProductMetadataParser(HTMLParser):
         self.title_parts = []
         self.in_title = False
         self.canonical = ""
+        self.in_jsonld = False
+        self.jsonld_parts = []
+        self.jsonld_documents = []
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
@@ -33,14 +37,28 @@ class ProductMetadataParser(HTMLParser):
             self.canonical = values.get("href") or ""
         elif tag.lower() == "title":
             self.in_title = True
+        elif tag.lower() == "script" and "ld+json" in (values.get("type") or "").lower():
+            self.in_jsonld = True
+            self.jsonld_parts = []
 
     def handle_endtag(self, tag):
         if tag.lower() == "title":
             self.in_title = False
+        elif tag.lower() == "script" and self.in_jsonld:
+            raw = "".join(self.jsonld_parts).strip()
+            if raw:
+                try:
+                    self.jsonld_documents.append(json.loads(raw))
+                except (ValueError, TypeError):
+                    pass
+            self.in_jsonld = False
+            self.jsonld_parts = []
 
     def handle_data(self, data):
         if self.in_title and data.strip():
             self.title_parts.append(data.strip())
+        if self.in_jsonld:
+            self.jsonld_parts.append(data)
 
 def ensure_tables(conn):
     conn.execute("""
@@ -87,8 +105,7 @@ def clean_product(data):
         raise ValueError("El identificador del producto no es válido.")
     if not name or len(name) > 180 or not category or len(category) > 80:
         raise ValueError("Completá el nombre y la categoría (máximo 180 y 80 caracteres).")
-    raw_price = str(data.get("price") or "").strip().replace(",", ".")
-    price = Decimal(raw_price) if raw_price else None
+    price = parse_market_price(data.get("price"))
     if price is not None and (not price.is_finite() or price < 0 or price > Decimal("999999999999.99")):
         raise ValueError("El precio no es válido.")
     currency = str(data.get("currency") or "ARS").upper()
@@ -101,6 +118,32 @@ def clean_product(data):
         "image": valid_https(data.get("image")),
         "source": valid_https(data.get("source_url")),
     }
+
+def parse_market_price(value):
+    raw = re.sub(r"[^0-9.,-]", "", str(value or "").strip())
+    if not raw or not re.search(r"\d", raw):
+        return None
+    if "," in raw and "." in raw:
+        # El último separador suele indicar los decimales.
+        if raw.rfind(",") > raw.rfind("."):
+            raw = raw.replace(".", "").replace(",", ".")
+        else:
+            raw = raw.replace(",", "")
+    elif "," in raw:
+        parts = raw.split(",")
+        if len(parts) > 1 and all(len(part) == 3 for part in parts[1:]):
+            raw = "".join(parts)
+        else:
+            raw = raw.replace(",", ".")
+    elif "." in raw:
+        parts = raw.split(".")
+        if len(parts) > 1 and all(len(part) == 3 for part in parts[1:]) and len(parts[0]) <= 3:
+            raw = "".join(parts)
+    try:
+        parsed = Decimal(raw)
+        return parsed if parsed.is_finite() and parsed >= 0 else None
+    except InvalidOperation:
+        return None
 
 def extract_product_metadata(url):
     original = valid_https(url)
@@ -121,18 +164,46 @@ def extract_product_metadata(url):
     parser.feed(response.text[:2_000_000])
     meta = parser.meta
     canonical = parser.canonical or final_url
+
+    # Mercado Libre suele incluir el producto dentro de JSON-LD aunque omita
+    # los metadatos Open Graph de precio y categoría.
+    products = []
+    def collect_products(value):
+        if isinstance(value, list):
+            for entry in value:
+                collect_products(entry)
+        elif isinstance(value, dict):
+            types = value.get("@type", [])
+            if isinstance(types, str):
+                types = [types]
+            if any(str(item).lower() == "product" for item in types):
+                products.append(value)
+            for key, entry in value.items():
+                if key != "@context":
+                    collect_products(entry)
+    for document in parser.jsonld_documents:
+        collect_products(document)
+    structured = products[0] if products else {}
+
     product_id_match = re.search(r"\bMLA(?:U)?-?\d{6,}\b", final_url + " " + canonical + " " + response.text[:2_000_000], re.I)
     if not product_id_match:
         raise ValueError("No pudimos identificar el código del producto en esa publicación.")
     product_id = product_id_match.group(0).replace("-", "").upper()
 
-    name = meta.get("og:title") or meta.get("twitter:title") or " ".join(parser.title_parts)
-    name = re.sub(r"\s*[|·-]\s*Mercado\s*Libre.*$", "", name, flags=re.I).strip()
+    name = structured.get("name") or meta.get("og:title") or meta.get("twitter:title") or " ".join(parser.title_parts)
+    name = re.sub(r"\s*[|·-]\s*Mercado\s*Libre.*$", "", str(name), flags=re.I).strip()
+    # Si el sitio agrega el precio al título, no lo guardamos como parte del nombre.
+    name = re.sub(r"\s+(?:-|·)\s*\$\s*[\d.,]+\s*$", "", name).strip()
     if not name:
         raise ValueError("Mercado Libre no entregó el nombre del producto en esa página.")
     name = name[:180]
 
-    image = meta.get("og:image") or meta.get("twitter:image") or ""
+    structured_image = structured.get("image") or ""
+    if isinstance(structured_image, list):
+        structured_image = next((item.get("url") if isinstance(item, dict) else item for item in structured_image if item), "")
+    elif isinstance(structured_image, dict):
+        structured_image = structured_image.get("url") or structured_image.get("contentUrl") or ""
+    image = meta.get("og:image") or meta.get("twitter:image") or structured_image or ""
     if image.startswith("//"):
         image = "https:" + image
     elif image.startswith("http://"):
@@ -141,25 +212,25 @@ def extract_product_metadata(url):
         image = valid_https(image)
 
     description = meta.get("og:description") or meta.get("description") or ""
-    category = (meta.get("product:category") or meta.get("og:category") or meta.get("category") or "").strip()
+    structured_category = structured.get("category") or ""
+    if isinstance(structured_category, dict):
+        structured_category = structured_category.get("name") or ""
+    category = (meta.get("product:category") or meta.get("og:category") or meta.get("category") or structured_category or "").strip()
     category = category[:80] or "Sin categoría"
-    raw_price = meta.get("product:price:amount") or meta.get("og:price:amount") or meta.get("price") or ""
-    price = None
-    if raw_price:
-        normalized = raw_price.replace(",", ".")
-        try:
-            parsed = Decimal(normalized)
-            if parsed.is_finite() and parsed >= 0:
-                price = parsed
-        except InvalidOperation:
-            pass
-    currency = (meta.get("product:price:currency") or meta.get("og:price:currency") or "ARS").upper()
+    offers = structured.get("offers") or {}
+    if isinstance(offers, list):
+        offers = offers[0] if offers else {}
+    if not isinstance(offers, dict):
+        offers = {}
+    raw_price = meta.get("product:price:amount") or meta.get("og:price:amount") or meta.get("price") or offers.get("price") or offers.get("lowPrice") or ""
+    price = parse_market_price(raw_price)
+    currency = (meta.get("product:price:currency") or meta.get("og:price:currency") or offers.get("priceCurrency") or "ARS").upper()
     if not re.fullmatch(r"[A-Z]{3}", currency):
         currency = "ARS"
     return {
         "id": product_id, "name": name, "category": category,
         "description": description[:2000], "price": price,
-        "currency": currency, "image": image, "source_url": final_url,
+        "currency": currency, "image": image, "source_url": original,
     }
 
 @bp.get("/api/admin/candidates")
