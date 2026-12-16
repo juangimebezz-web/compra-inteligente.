@@ -120,6 +120,32 @@ def clean_product(data):
         "source": valid_https(data.get("source_url")),
     }
 
+def parse_market_price(value):
+    raw = re.sub(r"[^0-9.,-]", "", str(value or "").strip())
+    if not raw or not re.search(r"\\d", raw):
+        return None
+    if "," in raw and "." in raw:
+        # El último separador suele indicar los decimales.
+        if raw.rfind(",") > raw.rfind("."):
+            raw = raw.replace(".", "").replace(",", ".")
+        else:
+            raw = raw.replace(",", "")
+    elif "," in raw:
+        parts = raw.split(",")
+        if len(parts) > 1 and all(len(part) == 3 for part in parts[1:]):
+            raw = "".join(parts)
+        else:
+            raw = raw.replace(",", ".")
+    elif "." in raw:
+        parts = raw.split(".")
+        if len(parts) > 1 and all(len(part) == 3 for part in parts[1:]) and len(parts[0]) <= 3:
+            raw = "".join(parts)
+    try:
+        parsed = Decimal(raw)
+        return parsed if parsed.is_finite() and parsed >= 0 else None
+    except InvalidOperation:
+        return None
+
 def extract_product_metadata(url):
     original = valid_https(url)
     initial_host = (urlparse(original).hostname or "").lower()
@@ -198,15 +224,7 @@ def extract_product_metadata(url):
     if not isinstance(offers, dict):
         offers = {}
     raw_price = meta.get("product:price:amount") or meta.get("og:price:amount") or meta.get("price") or offers.get("price") or offers.get("lowPrice") or ""
-    price = None
-    if raw_price:
-        normalized = raw_price.replace(",", ".")
-        try:
-            parsed = Decimal(normalized)
-            if parsed.is_finite() and parsed >= 0:
-                price = parsed
-        except InvalidOperation:
-            pass
+    price = parse_market_price(raw_price)
     currency = (meta.get("product:price:currency") or meta.get("og:price:currency") or offers.get("priceCurrency") or "ARS").upper()
     if not re.fullmatch(r"[A-Z]{3}", currency):
         currency = "ARS"
