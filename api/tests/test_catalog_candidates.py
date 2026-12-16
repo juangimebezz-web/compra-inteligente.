@@ -151,5 +151,49 @@ class CandidateRoutesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
 
 
+
+    def test_import_link_extracts_metadata_and_saves_pending_candidate(self):
+        html = """
+        <html><head>
+        <meta property="og:title" content="Producto de prueba | Mercado Libre">
+        <meta property="og:image" content="https://http2.mlstatic.com/foto.webp">
+        <meta property="og:description" content="Descripción original">
+        <meta property="product:price:amount" content="12999.50">
+        <meta property="product:price:currency" content="ARS">
+        <link rel="canonical" href="https://www.mercadolibre.com.ar/p/MLA123456789">
+        </head><body></body></html>
+        """
+        response_page = MagicMock()
+        response_page.url = "https://www.mercadolibre.com.ar/p/MLA123456789"
+        response_page.text = html
+        response_page.raise_for_status.return_value = None
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        connection.execute.return_value.fetchone.return_value = ("MLA123456789",)
+        with patch("catalog_candidates.requests.get", return_value=response_page) as get_page, patch("catalog_candidates.oauth._db", return_value=connection):
+            response = self.client.post(
+                "/api/admin/candidates/import-link",
+                json={"url": "https://www.mercadolibre.com.ar/p/MLA123456789"},
+                headers={"Authorization": self.auth},
+            )
+        self.assertEqual(response.status_code, 200)
+        candidate = response.get_json()["candidate"]
+        self.assertEqual(candidate["id"], "MLA123456789")
+        self.assertEqual(candidate["name"], "Producto de prueba")
+        self.assertEqual(candidate["price"], "12999.50")
+        self.assertEqual(candidate["image"], "https://http2.mlstatic.com/foto.webp")
+        self.assertIn("INSERT INTO catalog_candidates", connection.execute.call_args.args[0])
+        get_page.assert_called_once()
+
+    def test_import_link_rejects_non_mercadolibre_hosts(self):
+        response = self.client.post(
+            "/api/admin/candidates/import-link",
+            json={"url": "https://example.com/product"},
+            headers={"Authorization": self.auth},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Mercado Libre", response.get_json()["error"])
+
 if __name__ == "__main__":
     unittest.main()
