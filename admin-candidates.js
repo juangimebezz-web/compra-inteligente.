@@ -50,13 +50,21 @@ $("logoutBtn").addEventListener("click",async()=>{
   $("app").classList.add("hidden");$("login").classList.remove("hidden");
   status("loginStatus","Sesión cerrada.");
 });
-function formCandidate() {
- return {id:$("id").value.trim(),name:$("name").value.trim(),category:$("category").value.trim(),price:$("price").value.trim(),currency:"ARS",description:$("description").value.trim(),image:$("image").value.trim(),source_url:$("source").value.trim()};
-}
-$("addBtn").addEventListener("click",async()=>{
- status("addStatus","Guardando...");
- try { const data=await api("/api/admin/candidates",{method:"POST",body:JSON.stringify({candidates:[formCandidate()]})}); status("addStatus",data.message); ["id","name","category","price","image","source","description"].forEach(k=>$(k).value=""); await load(); }
- catch(e){status("addStatus",e.message,true);}
+$("importLinkBtn").addEventListener("click",async()=>{
+ const url=$("productLink").value.trim();
+ if(!url){status("linkStatus","Pegá primero el enlace del producto.",true);return;}
+ const button=$("importLinkBtn");
+ button.disabled=true;button.textContent="Consultando Mercado Libre...";
+ status("linkStatus","Recuperando los datos de la publicación...");
+ try{
+  const data=await api("/api/admin/candidates/import-link",{method:"POST",body:JSON.stringify({url})});
+  const product=data.candidate||{};
+  const price=product.price!==null&&product.price!==undefined?" · $"+product.price+" "+(product.currency||"ARS"):" · precio no disponible";
+  status("linkStatus","Producto agregado: "+(product.name||"Producto")+" · "+(product.category||"Sin categoría")+price+". Revisá la ficha abajo.");
+  $("productLink").value="";
+  await load();
+ }catch(e){status("linkStatus",e.message,true);}
+ finally{button.disabled=false;button.textContent="Detectar y agregar producto";}
 });
 $("bulkBtn").addEventListener("click",async()=>{
  status("bulkStatus","Revisando lote...");
