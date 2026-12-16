@@ -105,8 +105,7 @@ def clean_product(data):
         raise ValueError("El identificador del producto no es válido.")
     if not name or len(name) > 180 or not category or len(category) > 80:
         raise ValueError("Completá el nombre y la categoría (máximo 180 y 80 caracteres).")
-    raw_price = str(data.get("price") or "").strip().replace(",", ".")
-    price = Decimal(raw_price) if raw_price else None
+    price = parse_market_price(data.get("price"))
     if price is not None and (not price.is_finite() or price < 0 or price > Decimal("999999999999.99")):
         raise ValueError("El precio no es válido.")
     currency = str(data.get("currency") or "ARS").upper()
@@ -122,7 +121,7 @@ def clean_product(data):
 
 def parse_market_price(value):
     raw = re.sub(r"[^0-9.,-]", "", str(value or "").strip())
-    if not raw or not re.search(r"\\d", raw):
+    if not raw or not re.search(r"\d", raw):
         return None
     if "," in raw and "." in raw:
         # El último separador suele indicar los decimales.
