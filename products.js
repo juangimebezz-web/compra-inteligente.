@@ -57,7 +57,6 @@ window.PRODUCTS = [
     featured: false,
     name: "Pack de 4 sillas reposeras plegables KTO",
     category: "Aire libre",
-    productType: "reposera",
     description: "Pack de cuatro reposeras plegables KTO. Revisá color, medidas, capacidad de carga y contenido exacto del paquete en la publicación.",
     price: null,
     currency: "ARS",
