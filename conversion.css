@@ -1,0 +1,43 @@
+/* Mejoras de confianza y conversión */
+.affiliate-note{max-width:1072px;margin:24px auto 0;padding:18px 22px;display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid #e5e8eb;border-left:4px solid #3483fa;border-radius:12px}
+.affiliate-note-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:#eaf2ff;color:#2468c7;font-weight:900}
+.affiliate-note strong{display:block;color:#263238;font-size:13px;margin:1px 0 5px}
+.affiliate-note p{margin:0;color:#687782;font-size:12px;line-height:1.6}
+.catalog-actions{display:flex;align-items:center;gap:16px}
+.sort-control{display:flex;align-items:center;gap:8px;color:#687782;font-size:12px;font-weight:700}
+.sort-control select{max-width:180px;padding:9px 30px 9px 10px;border:1px solid #dce2e7;border-radius:8px;background:#fff;color:#263238;font:inherit}
+.sort-control select:focus{outline:2px solid #3483fa55;outline-offset:2px}
+.faq-section{max-width:1072px;margin:0 auto;padding:54px 22px 64px}
+.faq-section h2{font-size:clamp(25px,3.4vw,32px);margin:0 0 22px}
+.faq-list{display:grid;gap:10px;margin-top:20px}
+.faq-list details{background:#fff;border:1px solid #e5e8eb;border-radius:10px;padding:15px 17px}
+.faq-list summary{cursor:pointer;color:#263238;font-size:13px;font-weight:750}
+.faq-list details p{margin:10px 0 0;color:#687782;font-size:12px;line-height:1.65}
+@media(max-width:760px){
+ .affiliate-note{margin:16px 18px 0;padding:15px}
+ .catalog-actions{align-items:flex-end;flex-direction:column;gap:8px}
+ .sort-control{font-size:11px}
+ .sort-control select{max-width:155px}
+ .faq-section{padding:42px 18px 48px}
+}
+@media(max-width:380px){.catalog-actions{gap:5px}.sort-control{flex-wrap:wrap;justify-content:flex-end}}
+
+
+.footer-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 18px auto;
+  color: inherit;
+  text-align: center;
+}
+.footer-contact a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-contact a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}

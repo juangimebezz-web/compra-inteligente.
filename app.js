@@ -3,6 +3,7 @@ const searchInput = document.getElementById("search-input");
 const categoryList = document.getElementById("category-list");
 const resultCount = document.getElementById("result-count");
 const emptyState = document.getElementById("empty-state");
+const sortSelect = document.getElementById("sort-select");
 let activeCategory = "Todos";
 
 function formatPrice(product) {
@@ -55,11 +56,21 @@ function renderProducts() {
   if (featuredGrid) {
     featuredGrid.innerHTML = productCards(allProducts.filter(product => product.featured));
   }
-  const products = allProducts.filter(product => {
+  let products = allProducts.filter(product => {
     const matchesCategory = activeCategory === "Todos" || product.category === activeCategory;
     const searchable = [product.name, product.description, product.category].join(" ").toLocaleLowerCase("es-AR");
     return matchesCategory && searchable.includes(term);
   });
+
+  if (sortSelect?.value === "price-asc") {
+    products = [...products].sort((a, b) => (a.price == null ? Infinity : Number(a.price)) - (b.price == null ? Infinity : Number(b.price)));
+  } else if (sortSelect?.value === "price-desc") {
+    products = [...products].sort((a, b) => {
+      const priceA = a.price == null ? -Infinity : Number(a.price);
+      const priceB = b.price == null ? -Infinity : Number(b.price);
+      return priceB - priceA;
+    });
+  }
 
   resultCount.textContent = products.length === 1 ? "1 producto" : products.length + " productos";
   emptyState.hidden = products.length !== 0;
@@ -91,6 +102,7 @@ function safeAffiliateUrl(value) {
 
 renderCategoryFilters();
 searchInput.addEventListener("input", renderProducts);
+sortSelect?.addEventListener("change", renderProducts);
 categoryList.addEventListener("click", event => {
   const button = event.target.closest("button[data-category]");
   if (!button) return;

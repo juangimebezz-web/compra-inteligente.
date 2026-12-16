@@ -11,6 +11,7 @@
   <meta property="og:description" content="Encontrá productos útiles y ofertas en un solo lugar.">
   <title>Comprá Inteligente | Ofertas y productos útiles</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="conversion.css">
   <script src="products.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -64,10 +65,24 @@
       <div class="product-grid featured-grid" id="featured-grid"></div>
     </section>
 
+    <section class="affiliate-note" aria-label="Información sobre enlaces afiliados">
+      <div class="affiliate-note-icon" aria-hidden="true">ⓘ</div>
+      <div><strong>Recomendaciones claras, compras en tiendas externas</strong><p>Seleccionamos productos para ayudarte a comparar. Al tocar “Ver en la tienda” salís de Comprá Inteligente y visitás al vendedor. Algunos enlaces son afiliados: podemos recibir una comisión si comprás, sin costo adicional para vos.</p></div>
+    </section>
+
     <section class="catalog-section" id="catalogo">
       <div class="catalog-title">
         <div><p class="eyebrow">EXPLORÁ NUESTRAS CATEGORÍAS</p><h2>Todos los productos</h2></div>
-        <span class="result-count" id="result-count" aria-live="polite"></span>
+        <div class="catalog-actions">
+          <label class="sort-control" for="sort-select">Ordenar
+            <select id="sort-select">
+              <option value="recommended">Recomendados</option>
+              <option value="price-asc">Menor precio</option>
+              <option value="price-desc">Mayor precio</option>
+            </select>
+          </label>
+          <span class="result-count" id="result-count" aria-live="polite"></span>
+        </div>
       </div>
       <div class="catalog-layout">
         <aside class="category-sidebar" id="categorias">
@@ -89,10 +104,27 @@
     </section>
   </main>
 
+
+
+    <section class="faq-section" id="preguntas-frecuentes" aria-labelledby="faq-title">
+      <p class="eyebrow">COMPRÁ CON INFORMACIÓN</p>
+      <h2 id="faq-title">Preguntas frecuentes</h2>
+      <div class="faq-list">
+        <details><summary>¿Comprá Inteligente vende los productos?</summary><p>No. Somos un sitio de recomendaciones. Cuando elegís un producto, te dirigimos a la tienda o publicación del vendedor, donde se realiza la compra.</p></details>
+        <details><summary>¿Cómo funciona un enlace afiliado?</summary><p>Algunos enlaces permiten que la tienda identifique que llegaste desde Comprá Inteligente. Si realizás una compra válida, podemos recibir una comisión sin que pagues un importe adicional por ello.</p></details>
+        <details><summary>¿El precio y la disponibilidad están garantizados?</summary><p>No. Los precios, promociones, cuotas, stock y condiciones de envío pueden cambiar. Confirmá siempre el importe final y los detalles directamente en la tienda antes de comprar.</p></details>
+        <details><summary>¿Quién se encarga del envío, cambios y garantía?</summary><p>La operación la gestiona el vendedor o la plataforma donde se concreta la compra. Consultá allí los plazos de entrega, medios de pago, políticas de devolución y garantía.</p></details>
+      </div>
+    </section>
+
   <footer class="site-footer">
     <a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true">🛒</span><span class="brand-name">Comprá<br><strong>Inteligente</strong></span></a>
     <p>Tu espacio para descubrir productos y comprar inteligentemente.</p>
     <p class="disclosure">Aviso: algunos enlaces son afiliados. Si realizás una compra a través de ellos, podemos recibir una comisión sin costo adicional para vos. Los precios y la disponibilidad pueden cambiar; confirmalos en Mercado Libre antes de comprar.</p>
+    <section class="footer-contact" aria-label="Contacto">
+      <strong>Contacto</strong>
+      <a href="mailto:juan.gimebezz@gmail.com">juan.gimebezz@gmail.com</a>
+    </section>
     <small>© <span id="current-year"></span> Comprá Inteligente · Enlaces afiliados de Mercado Libre</small>
   </footer>
 </body>
