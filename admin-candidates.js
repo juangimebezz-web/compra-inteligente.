@@ -97,11 +97,21 @@ function render(){
   const image=item.image?'<img src="'+escapeHtml(item.image)+'" alt="">':'<div style="width:76px;height:76px;background:#f1f4f8;border-radius:8px;display:grid;place-items:center;color:#8a99aa">Foto</div>';
   const published=item.status==="published";
   return '<article class="item">'+image+'<div><h3>'+escapeHtml(item.name)+'</h3><p>'+escapeHtml(item.category)+' · ID '+escapeHtml(item.id)+(item.price!==null?' · $'+escapeHtml(item.price):'')+'</p><p>'+escapeHtml(item.description||"Sin descripción")+'</p><span class="tag '+(published?'ok':'')+'">'+(published?'Publicado':'Pendiente de enlace afiliado')+'</span>'+
-   (published?'<p>Enlace afiliado guardado.</p>':'<div class="row"><input id="aff-'+escapeHtml(item.id)+'" placeholder="Pegá el enlace afiliado HTTPS"><button class="btn" data-publish="'+escapeHtml(item.id)+'">Verificar y publicar</button><button class="btn danger" data-delete="'+escapeHtml(item.id)+'">Eliminar</button></div>')+
+   (published?'<p>Enlace afiliado guardado.</p>':'<div class="row"><input id="category-'+escapeHtml(item.id)+'" value="'+escapeHtml(item.category==='Sin categoría'?'':item.category)+'" placeholder="Categoría (ej. Herramientas)"><input id="price-'+escapeHtml(item.id)+'" inputmode="decimal" value="'+(item.price!==null?escapeHtml(item.price):'')+'" placeholder="Precio en pesos (ej. 8879)"><button class="btn secondary" data-save="'+escapeHtml(item.id)+'">Guardar datos</button></div><div class="row"><input id="aff-'+escapeHtml(item.id)+'" placeholder="Pegá el enlace afiliado HTTPS"><button class="btn" data-publish="'+escapeHtml(item.id)+'">Verificar y publicar</button><button class="btn danger" data-delete="'+escapeHtml(item.id)+'">Eliminar</button></div>')+
   '</div></article>';
  }).join("");
+ document.querySelectorAll("[data-save]").forEach(btn=>btn.addEventListener("click",()=>saveDetails(btn.dataset.save)));
  document.querySelectorAll("[data-publish]").forEach(btn=>btn.addEventListener("click",()=>publish(btn.dataset.publish)));
  document.querySelectorAll("[data-delete]").forEach(btn=>btn.addEventListener("click",()=>remove(btn.dataset.delete)));
+}
+async function saveDetails(id){
+ const category=$("category-"+id)?.value.trim();
+ const price=$("price-"+id)?.value.trim() || null;
+ if(!category){status("globalStatus","Completá la categoría antes de guardar.",true);return;}
+ try{
+  const data=await api("/api/admin/candidates/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({category,price})});
+  status("globalStatus",data.message);await load();
+ }catch(e){status("globalStatus",e.message,true);}
 }
 async function publish(id){
  const field=$("aff-"+id); if(!field || !field.value.trim()){status("globalStatus","Pegá primero el enlace afiliado.",true);return;}

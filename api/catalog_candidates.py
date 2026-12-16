@@ -308,6 +308,32 @@ def save_candidates():
     except Exception:
         return jsonify({"error":"No se pudieron guardar los candidatos."}), 503
 
+@bp.patch("/api/admin/candidates/<candidate_id>")
+def update_candidate(candidate_id):
+    if not authorized():
+        return jsonify({"error":"Necesitás iniciar sesión como administrador."}), 401
+    payload = request.get_json(silent=True) or {}
+    category = str(payload.get("category") or "").strip()
+    if not category or len(category) > 80:
+        return jsonify({"error":"Completá una categoría de hasta 80 caracteres."}), 400
+    try:
+        price = parse_market_price(payload.get("price"))
+        if price is not None and (not price.is_finite() or price < 0 or price > Decimal("999999999999.99")):
+            raise ValueError("El precio no es válido.")
+        with oauth._db() as conn:
+            ensure_tables(conn)
+            cursor = conn.execute("""UPDATE catalog_candidates
+                SET category=%s,price=%s,updated_at=NOW()
+                WHERE id=%s AND status <> 'published'
+                RETURNING id""", (category, price, candidate_id))
+            if cursor.fetchone() is None:
+                return jsonify({"error":"No encontramos el candidato pendiente."}), 404
+        return jsonify({"success":True,"message":"Ficha actualizada. Sigue pendiente del enlace afiliado."}), 200
+    except ValueError as exc:
+        return jsonify({"error":str(exc)}), 400
+    except Exception:
+        return jsonify({"error":"No se pudo actualizar la ficha."}), 503
+
 @bp.post("/api/admin/candidates/<candidate_id>/publish")
 def publish_candidate(candidate_id):
     if not authorized():
