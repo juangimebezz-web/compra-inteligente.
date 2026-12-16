@@ -65,7 +65,11 @@ function renderProducts() {
   if (sortSelect?.value === "price-asc") {
     products = [...products].sort((a, b) => (a.price == null ? Infinity : Number(a.price)) - (b.price == null ? Infinity : Number(b.price)));
   } else if (sortSelect?.value === "price-desc") {
-    products = [...products].sort((a, b) => (a.price == null ? -Infinity : Number(b.price)) - (b.price == null ? -Infinity : Number(a.price)));
+    products = [...products].sort((a, b) => {
+      const priceA = a.price == null ? -Infinity : Number(a.price);
+      const priceB = b.price == null ? -Infinity : Number(b.price);
+      return priceB - priceA;
+    });
   }
 
   resultCount.textContent = products.length === 1 ? "1 producto" : products.length + " productos";
