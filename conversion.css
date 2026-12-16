@@ -21,3 +21,23 @@
  .faq-section{padding:42px 18px 48px}
 }
 @media(max-width:380px){.catalog-actions{gap:5px}.sort-control{flex-wrap:wrap;justify-content:flex-end}}
+
+
+.footer-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 18px auto;
+  color: inherit;
+  text-align: center;
+}
+.footer-contact a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-contact a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
