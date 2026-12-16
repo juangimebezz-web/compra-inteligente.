@@ -296,7 +296,7 @@ def register_oauth_routes(app):
         SECRET_KEY=_required_env("FLASK_SECRET_KEY"),
         SESSION_COOKIE_SECURE=True,
         SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SAMESITE="None",
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
     )
     app.register_blueprint(oauth_bp)

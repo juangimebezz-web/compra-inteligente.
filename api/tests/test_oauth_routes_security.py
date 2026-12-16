@@ -54,7 +54,7 @@ class OAuthRouteSecurityTests(unittest.TestCase):
         cookie = response.headers.get("Set-Cookie", "")
         self.assertIn("Secure", cookie)
         self.assertIn("HttpOnly", cookie)
-        self.assertIn("SameSite=Lax", cookie)
+        self.assertIn("SameSite=None", cookie)
 
     def _seed_session(self):
         with self.client.session_transaction() as sess:
