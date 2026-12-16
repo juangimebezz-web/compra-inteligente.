@@ -214,6 +214,14 @@ class CandidateRoutesTests(unittest.TestCase):
         self.assertEqual(product["image"], "https://http2.mlstatic.com/set.webp")
         self.assertEqual(product["source_url"], "https://meli.la/example")
 
+    def test_parse_market_price_handles_argentine_thousands_and_decimals(self):
+        from catalog_candidates import parse_market_price
+        self.assertEqual(parse_market_price("$ 8.879"), Decimal("8879"))
+        self.assertEqual(parse_market_price("$ 8.879,50"), Decimal("8879.50"))
+        self.assertEqual(parse_market_price("12999.50"), Decimal("12999.50"))
+        self.assertEqual(parse_market_price("1.234.567"), Decimal("1234567"))
+        self.assertIsNone(parse_market_price("precio no disponible"))
+
     def test_import_link_rejects_non_mercadolibre_hosts(self):
         response = self.client.post(
             "/api/admin/candidates/import-link",
