@@ -239,7 +239,7 @@ function renderLlosRecommendations() {
   const tokens=llosTokens(searchInput.value.trim());
   if(!tokens.length){panel.hidden=true;return;}
   const intent=llosMainIntent(tokens);
-  const attributeWords=new Set(["silencioso","silenciosa","consumo","ahorro","potente","inalambrico","inalambrica","liviano","liviana","plegable","resistente"]);
+  const attributeWords=new Set(["silencioso","silenciosa","dormitorio","habitacion","estudio","consumo","ahorro","potente","inalambrico","inalambrica","liviano","liviana","plegable","resistente"]);
   const requestedAttributes=tokens.filter(token=>attributeWords.has(token));
   const candidates=(window.PRODUCTS||[])
     .filter(product=>product&&product.name&&safeAffiliateUrl(product.affiliateUrl)!=="#")
