@@ -298,3 +298,29 @@ body{background:#f5f7fa;color:var(--ink)}
     grid-template-columns:repeat(3,minmax(0,1fr));
   }
 }
+
+
+/* Logo oficial de Conexia en el bloque principal */
+.hero-visual{
+  height:auto;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.hero-visual .hero-logo{
+  display:block;
+  width:min(100%, 390px);
+  height:auto;
+  object-fit:contain;
+  filter:drop-shadow(0 12px 18px rgba(7,59,112,.10));
+}
+@media(max-width:700px){
+  .hero-banner{grid-template-columns:minmax(0,1fr) minmax(108px,140px)}
+  .hero-visual{height:auto;min-height:0}
+  .hero-visual .hero-logo{width:100%;max-width:140px}
+}
+@media(max-width:380px){
+  .hero-banner{grid-template-columns:minmax(0,1fr) 105px}
+  .hero-visual .hero-logo{max-width:105px}
+}
