@@ -164,7 +164,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "✨",
-    image: "https://b2b.allbag.pl/cdn/shop/files/0MINIATURKA_3a7622b4-3270-4504-b1af-965680a5ca1b.jpg?v=1727778992&width=1920",
+    image: "https://www.damastoreitalia.it/images/20241106172922-1%20TENDA%20LUCI%20DI%20NATALE%20DA%20ESTERNO%20LED%20LUCE%20FREDDA%203%20METRI.jpg",
     affiliateUrl: "https://meli.la/1WUePCz",
     affiliateDeclared: true
   },
