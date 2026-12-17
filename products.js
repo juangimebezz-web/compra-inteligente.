@@ -192,7 +192,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "💡",
-    image: "https://http2.mlstatic.com/D_NQ_NP_731714-MLB100303476571_122025-O-higoogoo-g40-35-lampadas-20m-inquebrav",
+    image: "https://http2.mlstatic.com/D_NQ_NP_731714-MLB100303476571_122025-O-higoogoo-g40-35-lampadas-20m-inquebravel-varal-luz-de-corda.webp",
     affiliateUrl: "https://meli.la/1cxzTn7",
     affiliateDeclared: true
   }
