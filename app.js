@@ -191,6 +191,11 @@ function installLlosSearchPanel() {
   document.head.appendChild(style);
 }
 
+// Coincidencias externas: solo se incorporan si el ID exacto ya existe en el catálogo afiliado.
+let LLOS_EXTERNAL_MATCHES = [];
+let llosExternalSearchTimer = null;
+let llosExternalSearchSequence = 0;
+
 const LLOS_STOPWORDS = new Set([
   "para","con","sin","una","uno","unos","unas","que","del","las","los","por","como",
   "quiero","busco","necesito","mejor","barato","barata","economico","economica",
@@ -241,7 +246,9 @@ function renderLlosRecommendations() {
   const intent=llosMainIntent(tokens);
   const attributeWords=new Set(["silencioso","silenciosa","dormitorio","habitacion","estudio","consumo","ahorro","potente","inalambrico","inalambrica","liviano","liviana","plegable","resistente"]);
   const requestedAttributes=tokens.filter(token=>attributeWords.has(token));
-  const candidates=(window.PRODUCTS||[])
+  const allAffiliateProducts=[...(window.PRODUCTS||[]),...LLOS_EXTERNAL_MATCHES];
+  const uniqueAffiliateProducts=[...new Map(allAffiliateProducts.filter(product=>product&&product.id).map(product=>[String(product.id),product])).values()];
+  const candidates=uniqueAffiliateProducts
     .filter(product=>product&&product.name&&safeAffiliateUrl(product.affiliateUrl)!=="#")
     .map(product=>({product,...llosScore(product,tokens)}))
     .filter(item=>llosProductText(item.product).includes(intent)&&item.score>0&&item.coverage>=(requestedAttributes.length?0.25:0.5))
@@ -275,3 +282,54 @@ function renderLlosRecommendations() {
     escapeHtml(missing.join(", "))+'. Revisá la descripción del vendedor antes de comprar.</p>');
 }
 installLlosSearchPanel();
+
+
+async function llosSearchMercadoLibre(query) {
+  const sequence = ++llosExternalSearchSequence;
+  const normalizedQuery = String(query || "").trim();
+  if (normalizedQuery.length < 2) {
+    LLOS_EXTERNAL_MATCHES = [];
+    renderLlosRecommendations();
+    return;
+  }
+
+  try {
+    const endpoint = "https://compra-inteligente-catalog-api-z24f.onrender.com/api/catalog/search?q="
+      + encodeURIComponent(normalizedQuery) + "&limit=50";
+    const response = await fetch(endpoint, {
+      headers: { "Accept": "application/json" }
+    });
+    if (!response.ok) throw new Error("La búsqueda externa no está disponible.");
+    const payload = await response.json();
+    if (sequence !== llosExternalSearchSequence) return;
+
+    const affiliateById = new Map(
+      (window.PRODUCTS || [])
+        .filter(product => product && product.id && product.name && safeAffiliateUrl(product.affiliateUrl) !== "#")
+        .map(product => [String(product.id), product])
+    );
+
+    LLOS_EXTERNAL_MATCHES = (payload.results || []).flatMap(result => {
+      const affiliateProduct = affiliateById.get(String(result.id || ""));
+      if (!affiliateProduct) return [];
+      const livePrice = Number(result.price);
+      return [{
+        ...affiliateProduct,
+        price: Number.isFinite(livePrice) && livePrice > 0 ? livePrice : affiliateProduct.price,
+        currency: result.currency_id || affiliateProduct.currency || "ARS"
+      }];
+    });
+    renderLlosRecommendations();
+  } catch {
+    // Si Mercado Libre o la conexión no responden, se conserva el catálogo afiliado local.
+    if (sequence === llosExternalSearchSequence) {
+      LLOS_EXTERNAL_MATCHES = [];
+      renderLlosRecommendations();
+    }
+  }
+}
+
+searchInput.addEventListener("input", () => {
+  clearTimeout(llosExternalSearchTimer);
+  llosExternalSearchTimer = setTimeout(() => llosSearchMercadoLibre(searchInput.value), 450);
+});
