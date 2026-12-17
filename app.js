@@ -193,6 +193,7 @@ function installLlosSearchPanel() {
 
 // Coincidencias externas: solo se incorporan si el ID exacto ya existe en el catálogo afiliado.
 let LLOS_EXTERNAL_MATCHES = [];
+let LLOS_EXTERNAL_STATUS = "";
 let llosExternalSearchTimer = null;
 let llosExternalSearchSequence = 0;
 
@@ -257,7 +258,7 @@ function renderLlosRecommendations() {
   const summary=document.getElementById("llos-summary");
   panel.hidden=false;
   if(!candidates.length){
-    summary.textContent="No encontramos una opción afiliada con coincidencia suficiente.";
+    summary.textContent="No encontramos una opción afiliada con coincidencia suficiente. "+LLOS_EXTERNAL_STATUS;
     results.innerHTML='<p class="empty-state">No hay una coincidencia adecuada en nuestro catálogo afiliado. Preferimos no recomendarte un producto que no responda a tu búsqueda.</p>';
     return;
   }
@@ -272,7 +273,7 @@ function renderLlosRecommendations() {
   if(cheapest&&cheapest.product.id!==best.product.id)add(cheapest,"Menor precio cargado · comparable","Es el precio cargado más bajo entre productos del mismo tipo. Confirmá el precio vigente en la tienda.");
   add(candidates.find(item=>!selected.some(entry=>entry.product.id===item.product.id)),"Otra opción relacionada","También presenta coincidencias con tu búsqueda. Compará sus detalles antes de decidir.");
   const missing=requestedAttributes.filter(attribute=>!candidates.some(item=>llosProductText(item.product).includes(attribute)));
-  summary.textContent="LLOS encontró "+candidates.length+" producto(s) afiliado(s) relacionados en nuestro catálogo.";
+  summary.textContent="LLOS encontró "+candidates.length+" producto(s) afiliado(s) relacionados en nuestro catálogo. "+LLOS_EXTERNAL_STATUS;
   results.innerHTML=selected.map(item=>`
     <article class="llos-result"><span class="llos-result-label">${escapeHtml(item.label)}</span>
       ${productCards([item.product])}<p class="llos-reason">${escapeHtml(item.reason)}</p>
@@ -289,9 +290,13 @@ async function llosSearchMercadoLibre(query) {
   const normalizedQuery = String(query || "").trim();
   if (normalizedQuery.length < 2) {
     LLOS_EXTERNAL_MATCHES = [];
+    LLOS_EXTERNAL_STATUS = "";
     renderLlosRecommendations();
     return;
   }
+
+  LLOS_EXTERNAL_STATUS = "Consultando publicaciones de Mercado Libre…";
+  renderLlosRecommendations();
 
   try {
     const endpoint = "https://compra-inteligente-catalog-api-z24f.onrender.com/api/catalog/search?q="
@@ -305,8 +310,8 @@ async function llosSearchMercadoLibre(query) {
 
     const affiliateById = new Map(
       (window.PRODUCTS || [])
-        .filter(product => product && product.id && product.name && safeAffiliateUrl(product.affiliateUrl) !== "#")
-        .map(product => [String(product.id), product])
+        .filter(product => product && (product.mercadoLibreItemId || product.id) && product.name && safeAffiliateUrl(product.affiliateUrl) !== "#")
+        .map(product => [String(product.mercadoLibreItemId || product.id), product])
     );
 
     LLOS_EXTERNAL_MATCHES = (payload.results || []).flatMap(result => {
@@ -319,11 +324,13 @@ async function llosSearchMercadoLibre(query) {
         currency: result.currency_id || affiliateProduct.currency || "ARS"
       }];
     });
+    LLOS_EXTERNAL_STATUS = "Mercado Libre consultado: "+LLOS_EXTERNAL_MATCHES.length+" coincidencia(s) exacta(s) con enlaces afiliados de nuestro catálogo.";
     renderLlosRecommendations();
   } catch {
     // Si Mercado Libre o la conexión no responden, se conserva el catálogo afiliado local.
     if (sequence === llosExternalSearchSequence) {
       LLOS_EXTERNAL_MATCHES = [];
+      LLOS_EXTERNAL_STATUS = "No pudimos conectar con la búsqueda externa; mostramos solo el catálogo afiliado.";
       renderLlosRecommendations();
     }
   }
