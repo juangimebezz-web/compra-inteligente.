@@ -404,3 +404,24 @@ body{background:#f5f7fa;color:var(--ink)}
   .brand-image .brand-logo{width:150px}
   .hero-visual .hero-logo{width:min(84vw,250px)}
 }
+
+
+/* Refuerzo de visibilidad del logo en móvil y escritorio */
+.brand-image .brand-logo,
+.hero-visual .hero-logo{
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  max-width:none !important;
+}
+.brand-image .brand-logo{width:220px;height:auto;max-height:88px;object-fit:contain}
+.hero-visual .hero-logo{width:min(100%,420px);height:auto;max-height:230px;object-fit:contain}
+@media(max-width:700px){
+  .brand-image .brand-logo{width:170px;max-height:76px}
+  .hero-banner{grid-template-columns:minmax(0,1fr) !important}
+  .hero-visual .hero-logo{width:min(82vw,290px);max-width:290px;max-height:190px}
+}
+@media(max-width:380px){
+  .brand-image .brand-logo{width:150px}
+  .hero-visual .hero-logo{width:min(84vw,250px);max-width:250px}
+}
