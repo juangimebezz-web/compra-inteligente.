@@ -324,3 +324,12 @@ body{background:#f5f7fa;color:var(--ink)}
   .hero-banner{grid-template-columns:minmax(0,1fr) 105px}
   .hero-visual .hero-logo{max-width:105px}
 }
+
+/* Enmarcar el logo original con fondo blanco para integrarlo al sector dorado */
+.hero-visual .hero-logo{
+  box-sizing:border-box;
+  padding:7px;
+  background:#fff;
+  border:1px solid rgba(7,59,112,.08);
+  border-radius:18px;
+}
