@@ -17,7 +17,9 @@ function formatPrice(product) {
 function productCards(products) {
   return products.map(product => {
     const safeName = escapeHtml(product.name);
-    const safeDescription = escapeHtml(product.description);
+    const descriptionText = String(product.description || "").trim();
+    const safeDescription = escapeHtml(descriptionText);
+    const showDescription = descriptionText && descriptionText.toLocaleLowerCase("es-AR") !== String(product.name || "").trim().toLocaleLowerCase("es-AR");
     const safeCategory = escapeHtml(product.category);
     const safeUrl = safeAffiliateUrl(product.affiliateUrl);
     const safeImage = safeImageUrl(product.image);
@@ -29,7 +31,7 @@ function productCards(products) {
       </div>
       <div class="product-info">
         <h3>${safeName}</h3>
-        <p class="product-description">${safeDescription}</p>
+        ${showDescription ? `<p class="product-description">${safeDescription}</p>` : ""}
         <p class="product-price">${product.price == null ? "Consultar precio" : formatPrice(product)}</p>
         <a class="buy-button" href="${safeUrl}" target="_blank" rel="sponsored nofollow noopener">Ver en la tienda <span aria-hidden="true">↗</span></a>
       </div>
