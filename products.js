@@ -66,7 +66,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "🏖️",
-    image: "https://http2.mlstatic.com/D_NQ_NP_809500-MLA106682413064_022026-F.jpg",
+    image: "",
     affiliateUrl: "https://meli.la/2Yt8swn",
     affiliateDeclared: true
   },
