@@ -130,7 +130,7 @@ async function loadImportedProducts() {
     const payload = await response.json();
     const existingIds = new Set((window.PRODUCTS || []).map(product => product.id));
     const imported = (payload.products || [])
-      .filter(product => product && product.id && product.name && product.affiliateUrl && !existingIds.has(product.id))
+      .filter(product => product && product.id && product.name && safeAffiliateUrl(product.affiliateUrl) !== "#" && !existingIds.has(product.id))
       .map(product => ({
         id: product.id,
         name: product.name,
