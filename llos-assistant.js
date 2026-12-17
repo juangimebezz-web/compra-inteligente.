@@ -85,10 +85,32 @@
         reposera:["reposera","silla","camping","plegable"],
         secaplatos:["secaplatos","escurridor","platos","cocina"]
       };
-      let intent = Object.keys(aliases).find(key => aliases[key].some(word => q.includes(word)));
+      // Detectar la intención con términos de búsqueda, pero clasificar productos
+      // por nombre/tipo/categoría: la descripción no debe provocar falsos positivos.
+      let intent = Object.keys(aliases).find(key => aliases[key].some(word => q.split(" ").includes(word)));
+      const typeForIntent = {
+        ventilador: ["ventilador", "ventilacion"],
+        herramienta: ["herramienta"],
+        bicicleta: ["bicicleta"],
+        cortadora: ["cortadora"],
+        reposera: ["reposera"],
+        secaplatos: ["secaplatos"]
+      };
       let matches = products.filter(p => {
-        const text = normalize([p.name,p.category,p.productType,p.description].join(" "));
-        return intent ? aliases[intent].some(word => text.includes(word)) : q.split(" ").filter(w=>w.length>3).some(w=>text.includes(w));
+        const name = normalize(p.name);
+        const category = normalize(p.category);
+        const productType = normalize(p.productType);
+        if (intent) {
+          const allowed = typeForIntent[intent] || [];
+          return allowed.some(term =>
+            name.split(" ").includes(term) ||
+            category.split(" ").includes(term) ||
+            productType.split(" ").includes(term)
+          );
+        }
+        const searchable = normalize([p.name, p.category, p.productType].join(" "));
+        const words = q.split(" ").filter(w => w.length > 3 && !["busco","quiero","necesito","economico","economica","barato","barata","para","habitacion"].includes(w));
+        return words.length > 0 && words.some(w => searchable.split(" ").includes(w));
       });
       if (Number.isFinite(maxBudget) && maxBudget > 0) {
         matches = matches.filter(p => p.price != null && Number(p.price) <= maxBudget);
@@ -103,11 +125,11 @@
         answer.innerHTML = `<h3>Todavía no tengo una opción adecuada</h3><p>No encontré productos afiliados de nuestro catálogo que coincidan${maxBudget ? " con ese presupuesto" : " con tu búsqueda"}. Prefiero no mostrarte enlaces que no podamos verificar como parte de nuestra selección.</p><p>Podés probar con otra necesidad o consultar más adelante cuando incorporemos nuevos productos.</p>`;
         return;
       }
-      const best = matches[0];
+      const visibleMatches = matches.slice(0,3);
       answer.innerHTML = `
         <h3>Estas son las opciones que encontré</h3>
-        <p>Revisé nuestro catálogo afiliado y encontré ${matches.length} alternativa(s). Las ordené por precio cargado, no por una evaluación independiente de calidad.</p>
-        <div class="llos-advisor-cards">${matches.slice(0,3).map((p,i)=>`
+        <p>Encontré ${matches.length} producto(s) que coinciden con tu búsqueda. Te muestro ${visibleMatches.length}. Están ordenados por precio cargado, no por una evaluación independiente de calidad.</p>
+        <div class="llos-advisor-cards">${visibleMatches.map((p,i)=>`
           <article class="llos-advisor-card">
             <strong>${escapeHtml(p.name)}</strong>
             <small>${p.price == null ? "Precio a consultar" : money(Number(p.price))}</small>
