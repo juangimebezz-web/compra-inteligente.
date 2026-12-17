@@ -78,23 +78,26 @@
       const products = (window.PRODUCTS || []).filter(p => p && p.id && p.name && validAffiliate(p.affiliateUrl));
       const q = normalize(query);
       const aliases = {
+        taladro:["taladro","taladros","atornillador"],
+        amoladora:["amoladora","amoladoras","galletera"],
+        destornillador:["destornillador","destornilladores"],
+        llave:["llave","llaves","tubo","tubos"],
+        kitHerramientas:["kit","maletin","maletines","juego de herramientas"],
         ventilador:["ventilador","ventilacion","refrescar","aire"],
-        herramienta:["herramienta","taladro","llave","kit"],
-        bicicleta:["bicicleta","bici"],
+        herramienta:["herramienta","herramientas"],
+        bicicleta:["bicicleta","bicicletas","bici"],
         cortadora:["cortadora","maquina","pelo","barba"],
         reposera:["reposera","silla","camping","plegable"],
         secaplatos:["secaplatos","escurridor","platos","cocina"]
       };
-      // Detectar la intención con términos de búsqueda, pero clasificar productos
-      // por nombre/tipo/categoría: la descripción no debe provocar falsos positivos.
-      let intent = Object.keys(aliases).find(key => aliases[key].some(word => q.split(" ").includes(word)));
+      // Las búsquedas específicas tienen prioridad sobre la categoría general.
+      const intentOrder = ["taladro","amoladora","destornillador","llave","kitHerramientas","ventilador","bicicleta","cortadora","reposera","secaplatos","herramienta"];
+      let intent = intentOrder.find(key => aliases[key].some(word => q.split(" ").includes(word)));
       const typeForIntent = {
-        ventilador: ["ventilador", "ventilacion"],
-        herramienta: ["herramienta"],
-        bicicleta: ["bicicleta"],
-        cortadora: ["cortadora"],
-        reposera: ["reposera"],
-        secaplatos: ["secaplatos"]
+        taladro:["taladro"], amoladora:["amoladora"], destornillador:["destornillador"],
+        llave:["llave","tubo"], kitHerramientas:["kit","maletin"],
+        ventilador:["ventilador","ventilacion"], herramienta:["herramienta"],
+        bicicleta:["bicicleta"], cortadora:["cortadora"], reposera:["reposera"], secaplatos:["secaplatos"]
       };
       let matches = products.filter(p => {
         const name = normalize(p.name);
@@ -129,7 +132,7 @@
       answer.innerHTML = `
         <h3>Estas son las opciones que encontré</h3>
         <p>Encontré ${matches.length} producto(s) que coinciden con tu búsqueda. Te muestro ${visibleMatches.length}. Están ordenados por precio cargado, no por una evaluación independiente de calidad.</p>
-        <div class="llos-advisor-cards">${visibleMatches.map((p,i)=>`
+        <div class="llos-advisor-cards">${visibleMatches.map(p=>`
           <article class="llos-advisor-card">
             <strong>${escapeHtml(p.name)}</strong>
             <small>${p.price == null ? "Precio a consultar" : money(Number(p.price))}</small>
