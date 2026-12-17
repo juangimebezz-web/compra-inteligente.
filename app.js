@@ -130,16 +130,22 @@ async function loadImportedProducts() {
     const payload = await response.json();
     const existingIds = new Set((window.PRODUCTS || []).map(product => product.id));
     const imported = (payload.products || [])
-      .filter(product => product && product.id && product.name && safeAffiliateUrl(product.affiliateUrl) !== "#" && !existingIds.has(product.id))
+      .filter(product => {
+        if (!product || !product.id || !String(product.name || "").trim()) return false;
+        if (existingIds.has(product.id) || safeAffiliateUrl(product.affiliateUrl) === "#") return false;
+        if (product.price != null && (!Number.isFinite(Number(product.price)) || Number(product.price) <= 0)) return false;
+        return true;
+      })
       .map(product => ({
         id: product.id,
-        name: product.name,
-        category: product.category,
+        name: String(product.name).trim(),
+        category: product.category || "Otros",
         description: product.description || "",
         price: product.price == null ? null : Number(product.price),
         currency: product.currency || "ARS",
-        image: product.image || "",
+        image: safeImageUrl(product.image) || "",
         affiliateUrl: product.affiliateUrl,
+        affiliateDeclared: true,
         featured: Boolean(product.featured),
         symbol: "🛍️"
       }));
