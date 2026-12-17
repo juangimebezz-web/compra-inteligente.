@@ -75,7 +75,7 @@
     const answer = section.querySelector("#llos-advisor-answer");
 
     function advise(query, maxBudget) {
-      const products = (window.PRODUCTS || []).filter(p => p && p.id && p.name && validAffiliate(p.affiliateUrl));
+      const products = (window.PRODUCTS || []).filter(p => p && p.id && p.name && p.affiliateDeclared === true && validAffiliate(p.affiliateUrl));
       const q = normalize(query);
       const aliases = {
         taladro:["taladro","taladros","atornillador"],
@@ -139,7 +139,7 @@
             <p>${escapeHtml(p.description || "Consultá los detalles en la publicación.")}</p>
             <a href="${escapeHtml(p.affiliateUrl)}" target="_blank" rel="sponsored nofollow noopener">Ver publicación ↗</a>
           </article>`).join("")}</div>
-        <p class="llos-advisor-note">Los precios son los datos cargados en nuestro catálogo y pueden cambiar. Confirmá precio final, stock, envío, cuotas y características en Mercado Libre. Algunos enlaces son afiliados y podemos recibir una comisión sin costo adicional para vos.</p>`;
+        <p class="llos-advisor-note">Los precios son los datos cargados en nuestro catálogo y pueden cambiar. Confirmá precio final, stock, envío, cuotas y características en Mercado Libre. Los enlaces de esta selección fueron aportados como enlaces afiliados. Podemos recibir una comisión sin costo adicional para vos.</p>`;
     }
 
     form.addEventListener("submit", event => {
