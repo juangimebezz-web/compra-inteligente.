@@ -18,7 +18,7 @@
     .llos-advisor-answer h3{margin:0 0 6px;font-size:17px}
     .llos-advisor-answer p{margin:6px 0;color:#536579;font-size:13px;line-height:1.55}
     .llos-advisor-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:13px}
-    .llos-advisor-card{border:1px solid #e2e8f0;border-radius:10px;padding:12px;min-width:0}
+    .llos-advisor-card{border:1px solid #e2e8f0;border-radius:10px;padding:12px;min-width:0}\n    .llos-advisor-card img{display:block;width:100%;height:150px;object-fit:contain;background:#fff;border-radius:7px;margin-bottom:10px}
     .llos-advisor-card strong{display:block;font-size:13px;line-height:1.35}
     .llos-advisor-card small{display:block;margin:7px 0;color:#0757cf;font-weight:800}
     .llos-advisor-card a{display:inline-block;margin-top:5px;padding:9px 12px;background:#ffe600;color:#172b4d;border-radius:99px;font-size:11px;font-weight:850}
@@ -134,6 +134,7 @@
         <p>Encontré ${matches.length} producto(s) que coinciden con tu búsqueda. Te muestro ${visibleMatches.length}. Están ordenados por precio cargado, no por una evaluación independiente de calidad.</p>
         <div class="llos-advisor-cards">${visibleMatches.map(p=>`
           <article class="llos-advisor-card">
+            ${p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.hidden=true">` : ""}
             <strong>${escapeHtml(p.name)}</strong>
             <small>${p.price == null ? "Precio a consultar" : money(Number(p.price))}</small>
             <p>${escapeHtml(p.description || "Consultá los detalles en la publicación.")}</p>
