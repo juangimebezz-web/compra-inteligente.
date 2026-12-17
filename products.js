@@ -11,7 +11,8 @@ window.PRODUCTS = [
     currency: "ARS",
     symbol: "🔧",
     image: "https://acdn-us.mitiendanube.com/stores/006/281/009/products/2406141723429390-d-5beac5c4ffc2663e2f17544287606786-1024-1024.webp",
-    affiliateUrl: "https://meli.la/1Z3pKZD"
+    affiliateUrl: "https://meli.la/1Z3pKZD",
+    affiliateDeclared: true
   },
   {
     id: "gadnic-cp160",
@@ -24,7 +25,8 @@ window.PRODUCTS = [
     currency: "ARS",
     symbol: "✂️",
     image: "https://d1blmgc4psac6k.cloudfront.net//1000x1000-CORTPE16-7.jpg",
-    affiliateUrl: "https://meli.la/2JffkTN"
+    affiliateUrl: "https://meli.la/2JffkTN",
+    affiliateDeclared: true
   },
   {
     id: "valentini-nero-electrica-275",
@@ -37,7 +39,8 @@ window.PRODUCTS = [
     currency: "ARS",
     symbol: "🚲",
     image: "https://valentinibikes.com.ar/wp-content/uploads/2026/06/988001-300x300.jpg",
-    affiliateUrl: "https://meli.la/1kN5mfQ"
+    affiliateUrl: "https://meli.la/1kN5mfQ",
+    affiliateDeclared: true
   },
   {
     id: "reposera-kto-negra",
@@ -50,7 +53,8 @@ window.PRODUCTS = [
     currency: "ARS",
     symbol: "🏖️",
     image: "https://http2.mlstatic.com/D_NQ_NP_809500-MLA106682413064_022026-F.jpg",
-    affiliateUrl: "https://meli.la/15ED3K6"
+    affiliateUrl: "https://meli.la/15ED3K6",
+    affiliateDeclared: true
   },
   {
     id: "reposera-kto-x4",
@@ -63,7 +67,8 @@ window.PRODUCTS = [
     currency: "ARS",
     symbol: "🏖️",
     image: "https://http2.mlstatic.com/D_NQ_NP_809500-MLA106682413064_022026-F.jpg",
-    affiliateUrl: "https://meli.la/2Yt8swn"
+    affiliateUrl: "https://meli.la/2Yt8swn",
+    affiliateDeclared: true
   },
   {
     id: "ventilador-exahome-3-en-1",
@@ -76,7 +81,8 @@ window.PRODUCTS = [
     currency: "ARS",
     symbol: "🌀",
     image: "https://images.fravega.com/f1000/a71e01fb0b31a6c4427b9a44445cb547.jpg",
-    affiliateUrl: "https://meli.la/27n3kUa"
+    affiliateUrl: "https://meli.la/27n3kUa",
+    affiliateDeclared: true
   },
   {
     id: "ventilador-gadnic-aero-vnt318",
@@ -89,7 +95,8 @@ window.PRODUCTS = [
     currency: "ARS",
     symbol: "🌀",
     image: "https://d1blmgc4psac6k.cloudfront.net//1000x1000-VENTUR12.jpg",
-    affiliateUrl: "https://meli.la/2VhXT3U"
+    affiliateUrl: "https://meli.la/2VhXT3U",
+    affiliateDeclared: true
   },
   {
     id: "secaplatos-kunst-kuche-ksp05",
@@ -102,6 +109,91 @@ window.PRODUCTS = [
     currency: "ARS",
     symbol: "🍽️",
     image: "",
-    affiliateUrl: "https://meli.la/2Gf9TPn"
+    affiliateUrl: "https://meli.la/2Gf9TPn",
+    affiliateDeclared: true
+  },
+  {
+    id: "under-armour-charged-surge-4-a",
+    featured: false,
+    name: "Under Armour Zapatillas Charged Surge 4",
+    category: "Calzado",
+    productType: "zapatillas running",
+    description: "Modelo Charged Surge 4. Revisá talle, color y disponibilidad en la publicación.",
+    price: null,
+    currency: "ARS",
+    symbol: "👟",
+    image: "",
+    affiliateUrl: "https://meli.la/2gQ8Trz",
+    affiliateDeclared: true
+  },
+  {
+    id: "under-armour-charged-surge-4-b",
+    featured: false,
+    name: "Under Armour Zapatillas Charged Surge 4",
+    category: "Calzado",
+    productType: "zapatillas running",
+    description: "Otra publicación del modelo Charged Surge 4. Compará talle, color y condiciones antes de comprar.",
+    price: null,
+    currency: "ARS",
+    symbol: "👟",
+    image: "",
+    affiliateUrl: "https://meli.la/1Hewf31",
+    affiliateDeclared: true
+  },
+  {
+    id: "under-armour-charged-versurge",
+    featured: false,
+    name: "Under Armour Zapatillas Charged Versurge",
+    category: "Calzado",
+    productType: "zapatillas",
+    description: "Publicación identificada como Charged Versurge. Confirmá el nombre exacto del modelo, talle y color.",
+    price: null,
+    currency: "ARS",
+    symbol: "👟",
+    image: "",
+    affiliateUrl: "https://meli.la/168Hhjb",
+    affiliateDeclared: true
+  },
+  {
+    id: "guirnalda-cortina-led-navidad-3x3",
+    featured: false,
+    name: "Guirnalda cortina LED Navidad 3 × 3 m, 300 luces",
+    category: "Iluminación",
+    productType: "cortina led",
+    description: "Cortina LED de 3 × 3 m con 300 luces, ocho efectos y luz fría. Indicada para interior y exterior; verificá protección y condiciones de uso en la publicación.",
+    price: null,
+    currency: "ARS",
+    symbol: "✨",
+    image: "",
+    affiliateUrl: "https://meli.la/1WUePCz",
+    affiliateDeclared: true
+  },
+  {
+    id: "guirnalda-solar-rgb-120-led-6m",
+    featured: false,
+    name: "Guirnalda decorativa solar RGB de 120 LED y 6 m",
+    category: "Iluminación",
+    productType: "guirnalda solar",
+    description: "Guirnalda de 120 luces LED RGB, carga solar y uso interior/exterior según publicación. Revisá autonomía y resistencia al clima.",
+    price: null,
+    currency: "ARS",
+    symbol: "🌈",
+    image: "",
+    affiliateUrl: "https://meli.la/31KE5GE",
+    affiliateDeclared: true
+  },
+  {
+    id: "higoogoo-g40-20m-35-luces",
+    featured: false,
+    name: "Higoogoo G40 guirnalda exterior de 20 m y 35 luces",
+    category: "Iluminación",
+    productType: "guirnalda exterior",
+    description: "Guirnalda de exterior de 20 metros con 35 luces G40. Confirmá tipo de alimentación, repuestos y protección contra agua en la publicación.",
+    price: null,
+    currency: "ARS",
+    symbol: "💡",
+    image: "",
+    affiliateUrl: "https://meli.la/1cxzTn7",
+    affiliateDeclared: true
   }
 ];
