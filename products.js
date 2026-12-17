@@ -10,7 +10,7 @@ window.PRODUCTS = [
     price: 9990,
     currency: "ARS",
     symbol: "🔧",
-    image: "https://acdn-us.mitiendanube.com/stores/006/281/009/products/2406141723429390-d-5beac5c4ffc2663e2f17544287606786-1024-1024.webp",
+    image: "https://http2.mlstatic.com/D_NQ_NP_807931-MLA109866905955_032026-O.webp",
     affiliateUrl: "https://meli.la/1Z3pKZD",
     affiliateDeclared: true
   },
@@ -24,7 +24,7 @@ window.PRODUCTS = [
     price: 32599,
     currency: "ARS",
     symbol: "✂️",
-    image: "https://d1blmgc4psac6k.cloudfront.net//1000x1000-CORTPE16-7.jpg",
+    image: "https://images.fravega.com/f1000/19d7a0c89265869a717a4d0b7d214f6b.jpg",
     affiliateUrl: "https://meli.la/2JffkTN",
     affiliateDeclared: true
   },
@@ -38,7 +38,7 @@ window.PRODUCTS = [
     price: 1799000,
     currency: "ARS",
     symbol: "🚲",
-    image: "https://valentinibikes.com.ar/wp-content/uploads/2026/06/988001-300x300.jpg",
+    image: "https://http2.mlstatic.com/D_Q_NP_2X_960064-MLA114850355651_072026-E.webp",
     affiliateUrl: "https://meli.la/1kN5mfQ",
     affiliateDeclared: true
   },
@@ -80,7 +80,7 @@ window.PRODUCTS = [
     price: 61740,
     currency: "ARS",
     symbol: "🌀",
-    image: "https://images.fravega.com/f1000/a71e01fb0b31a6c4427b9a44445cb547.jpg",
+    image: "https://exahome.com.ar/cdn/shop/files/D_761480-MLA99542826788_122025-B.jpg?v=1768582821&width=3840",
     affiliateUrl: "https://meli.la/27n3kUa",
     affiliateDeclared: true
   },
@@ -94,7 +94,7 @@ window.PRODUCTS = [
     price: 82749,
     currency: "ARS",
     symbol: "🌀",
-    image: "https://d1blmgc4psac6k.cloudfront.net//1000x1000-VENTUR12.jpg",
+    image: "https://images.fravega.com/f1000/8810305a02fa8edb61834bce3fca9b6b.jpg",
     affiliateUrl: "https://meli.la/2VhXT3U",
     affiliateDeclared: true
   },
@@ -122,7 +122,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "👟",
-    image: "",
+    image: "https://production.cdn.vaypol.com/variants/y4a8wsh7f0nmnt4kp5lriotk80ng/e82c8d6171dd25bb538f2e7263b5bc7dfc6a79352d85923074be76df53fbc6f4",
     affiliateUrl: "https://meli.la/2gQ8Trz",
     affiliateDeclared: true
   },
@@ -136,7 +136,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "👟",
-    image: "",
+    image: "https://production.cdn.vaypol.com/variants/y4a8wsh7f0nmnt4kp5lriotk80ng/e82c8d6171dd25bb538f2e7263b5bc7dfc6a79352d85923074be76df53fbc6f4",
     affiliateUrl: "https://meli.la/1Hewf31",
     affiliateDeclared: true
   },
@@ -150,7 +150,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "👟",
-    image: "",
+    image: "https://d3fvqmu2193zmz.cloudfront.net/items_2/uid_commerces.1/uid_items_2.2025012415244270611/1500x1500/67978F6DA68D2-Zapatillas-Running-Hombre-Charged-Versurge.webp",
     affiliateUrl: "https://meli.la/168Hhjb",
     affiliateDeclared: true
   },
@@ -164,7 +164,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "✨",
-    image: "",
+    image: "https://b2b.allbag.pl/cdn/shop/files/0MINIATURKA_3a7622b4-3270-4504-b1af-965680a5ca1b.jpg?v=1727778992&width=1920",
     affiliateUrl: "https://meli.la/1WUePCz",
     affiliateDeclared: true
   },
@@ -178,7 +178,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "🌈",
-    image: "",
+    image: "https://www.campingvaruhuset.se/img/bilder/artiklar/zoom/81655_1.jpg?m=1765461197",
     affiliateUrl: "https://meli.la/31KE5GE",
     affiliateDeclared: true
   },
@@ -192,7 +192,7 @@ window.PRODUCTS = [
     price: null,
     currency: "ARS",
     symbol: "💡",
-    image: "",
+    image: "https://http2.mlstatic.com/D_NQ_NP_731714-MLB100303476571_122025-O-higoogoo-g40-35-lampadas-20m-inquebrav",
     affiliateUrl: "https://meli.la/1cxzTn7",
     affiliateDeclared: true
   }
