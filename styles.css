@@ -425,3 +425,55 @@ body{background:#f5f7fa;color:var(--ink)}
   .brand-image .brand-logo{width:150px}
   .hero-visual .hero-logo{width:min(84vw,250px);max-width:250px}
 }
+
+
+/* Slogan institucional debajo del logo principal */
+.hero-visual{
+  display:flex !important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  text-align:center;
+  padding:4px 10px;
+}
+.hero-visual .hero-logo{
+  width:min(100%,390px) !important;
+  max-width:390px !important;
+  max-height:205px !important;
+  padding:5px;
+}
+.hero-slogan{
+  max-width:430px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  color:#073b70;
+}
+.hero-slogan strong,
+.hero-slogan span{
+  font-size:clamp(19px,2vw,27px);
+  line-height:1.08;
+  font-weight:850;
+  letter-spacing:-.5px;
+}
+.hero-slogan span{color:#0757cf}
+.hero-slogan p{
+  margin:6px 0 0;
+  max-width:390px;
+  color:#34445a;
+  font-size:13px;
+  line-height:1.4;
+  font-weight:550;
+}
+@media(max-width:700px){
+  .hero-visual{gap:8px;padding:0}
+  .hero-visual .hero-logo{
+    width:min(78vw,280px) !important;
+    max-width:280px !important;
+    max-height:175px !important;
+  }
+  .hero-slogan strong,.hero-slogan span{font-size:21px}
+  .hero-slogan p{font-size:12px;max-width:310px}
+}
