@@ -477,3 +477,38 @@ body{background:#f5f7fa;color:var(--ink)}
   .hero-slogan strong,.hero-slogan span{font-size:21px}
   .hero-slogan p{font-size:12px;max-width:310px}
 }
+
+
+/* CONEXIA: navegación móvil más clara y accesible */
+@media (max-width:700px){
+  .main-nav{
+    gap:2px;
+    padding:4px 6px;
+    min-height:58px;
+  }
+  .main-nav a{
+    flex:1 1 0;
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    padding:7px 2px;
+    font-size:17px;
+    line-height:1;
+  }
+  .main-nav a span{
+    display:block;
+    font-size:9px;
+    line-height:1.15;
+    white-space:nowrap;
+  }
+}
+@media (max-width:380px){
+  .main-nav a span{font-size:8px}
+}
+:where(a,button,input,select,summary):focus-visible{
+  outline:3px solid #0757cf;
+  outline-offset:3px;
+}
