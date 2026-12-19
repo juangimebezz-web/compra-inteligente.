@@ -477,3 +477,45 @@ body{background:#f5f7fa;color:var(--ink)}
   .hero-slogan strong,.hero-slogan span{font-size:21px}
   .hero-slogan p{font-size:12px;max-width:310px}
 }
+
+
+/* Conexia Compra Inteligente: portada compacta orientada a conversión */
+.site-header{max-width:1440px;min-height:82px;height:auto;grid-template-columns:minmax(180px,240px) minmax(220px,1fr) auto;padding:10px 24px;gap:18px}
+.brand-wordmark{display:flex;flex-direction:column;gap:3px;color:#073b70;line-height:1}
+.brand-wordmark strong{font-size:clamp(23px,3vw,31px);font-weight:900;letter-spacing:-1px}
+.brand-wordmark small{font-size:11px;font-weight:850;letter-spacing:1.5px;color:#0757cf}
+.hero-banner{min-height:170px;margin:12px auto 0;padding:20px 30px;grid-template-columns:1fr 150px;border-radius:12px}
+.hero-banner h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1.5px}
+.hero-lead{font-size:15px;margin:8px 0}
+.hero-promise{font-size:12px;padding:7px 12px}
+.hero-visual{height:auto;display:flex;align-items:center;justify-content:center}
+.hero-stamp{width:116px;height:116px;border-radius:50%;display:grid;place-content:center;text-align:center;background:#ffe600;color:#073b70;border:5px solid #073b70;font-size:12px;line-height:1.25;font-weight:900;transform:rotate(7deg)}
+.hero-slogan{display:none}
+.featured-section{padding:28px max(16px,calc((100% - 1120px)/2)) 38px;background:#fff}
+.featured-section .product-grid{max-width:none;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px}
+.featured-section .product-card{box-shadow:0 3px 14px #2632380c}
+.buy-button{background:#ffe600;color:#172b4d;font-weight:850}
+.buy-button:hover{background:#f2d900;color:#172b4d}
+@media(max-width:760px){
+ .top-strip{min-height:30px;font-size:10px;padding:6px 12px}
+ .top-strip-right{display:none}
+ .site-header{min-height:0;padding:10px 14px;grid-template-columns:1fr;gap:9px}
+ .brand-wordmark strong{font-size:23px}
+ .brand-wordmark small{font-size:10px}
+ .header-search{height:43px;padding:0 10px}
+ .header-search input{font-size:13px}
+ .search-submit{height:34px;min-width:78px;padding:0 9px;font-size:13px}
+ .affiliate-mark{display:none}
+ .main-nav{min-height:42px;padding:0 8px}
+ .main-nav a{padding:9px 4px;font-size:10px;justify-content:center}
+ .hero-banner{margin:8px 10px 0;min-height:0;padding:14px;grid-template-columns:minmax(0,1fr) 76px;gap:8px}
+ .hero-banner h1{font-size:27px;letter-spacing:-1px}
+ .hero-kicker{font-size:9px;margin-bottom:6px}
+ .hero-lead{font-size:12px;line-height:1.35}
+ .hero-promise{font-size:10px;padding:6px 8px}
+ .hero-stamp{width:70px;height:70px;border-width:3px;font-size:8px}
+ .featured-section{padding:23px 12px 28px}
+ .featured-section .section-heading{align-items:flex-start}
+ .featured-section h2{font-size:23px}
+ .featured-section .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
