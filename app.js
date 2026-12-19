@@ -30,7 +30,7 @@ function productCards(products) {
       <div class="product-info">
         <h3>${safeName}</h3>
         <p class="product-description">${safeDescription}</p>
-        <p class="product-price">${product.price == null ? "Consultar precio" : formatPrice(product)}</p>
+        <p class="product-price">${product.price == null ? "Consultar precio en Mercado Libre" : `Precio de referencia: ${formatPrice(product)}`}</p>
         <a class="buy-button" href="${safeUrl}" target="_blank" rel="sponsored nofollow noopener">Ver en la tienda <span aria-hidden="true">↗</span></a>
       </div>
     </article>`;
