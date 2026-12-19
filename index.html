@@ -14,7 +14,6 @@ header p{margin:8px 0 0;opacity:.9}
 main{max-width:1100px;margin:auto;padding:20px 14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
 .card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
-.card img{width:100%;height:220px;object-fit:contain}
 .badge{background:#e63946;color:#fff;display:inline-block;padding:4px 8px;border-radius:20px;font-weight:bold;font-size:13px}
 .old{text-decoration:line-through;color:#888}
 .price{font-size:28px;font-weight:bold;margin:4px 0}
@@ -31,14 +30,14 @@ footer{text-align:center;padding:28px 16px;color:#555;font-size:14px}
 CONEXIA participa del Programa de Afiliados de Mercado Libre. No vendemos productos directamente: la compra, el pago y el envío se realizan en Mercado Libre. Los precios pueden cambiar sin aviso.</footer>
 <script>
 const productos=[
-{nombre:"Compresor de Aire Portátil 150 PSI",descripcion:"Inflá la rueda del auto, la moto o la bici en minutos, sin ir a la estación de servicio.",precio:49999,antes:69999,extra:"Más vendido · +10 mil vendidos · Envío gratis FULL",foto:"compresor.jpg",link:"https://meli.la/1ZvC5Ez"},
-{nombre:"Termo de Acero Inoxidable",descripcion:"El regalo que no falla para Navidad, a mitad de precio.",precio:40311,antes:79984,extra:"Más vendido · +1.000 vendidos · Envío gratis",foto:"termo.jpg",link:"https://meli.la/1eYTv2q"},
-{nombre:"Pileta Estructural",descripcion:"Verano en Misiones sin pileta no es verano, y esta bajó $70.000.",precio:79999,antes:149999,extra:"Más vendido · +5 mil vendidos · Envío gratis",foto:"pileta.jpg",link:"https://meli.la/2YLtzT1"}
+{nombre:"Compresor de Aire Portátil 150 PSI",descripcion:"Inflá la rueda del auto, la moto o la bici en minutos, sin ir a la estación de servicio.",precio:49999,antes:69999,extra:"Más vendido · +10 mil vendidos · Envío gratis FULL",link:"https://meli.la/1ZvC5Ez"},
+{nombre:"Termo de Acero Inoxidable",descripcion:"El regalo que no falla para Navidad, a mitad de precio.",precio:40311,antes:79984,extra:"Más vendido · +1.000 vendidos · Envío gratis",link:"https://meli.la/1eYTv2q"},
+{nombre:"Pileta Estructural",descripcion:"Verano en Misiones sin pileta no es verano, y esta bajó $70.000.",precio:79999,antes:149999,extra:"Más vendido · +5 mil vendidos · Envío gratis",link:"https://meli.la/2YLtzT1"}
 ];
 const grid=document.getElementById("grid");
 productos.forEach(p=>{
 const off=Math.round((1-p.precio/p.antes)*100);
-grid.innerHTML+=`<div class="card"><img src="${p.foto}" alt="${p.nombre}"><span class="badge">-${off}% HOY</span><h3>${p.nombre}</h3><p>${p.descripcion}</p><div class="old">$${p.antes.toLocaleString("es-AR")}</div><div class="price">$${p.precio.toLocaleString("es-AR")}</div><div class="extra">${p.extra}</div><a class="btn" href="${p.link}" target="_blank" rel="nofollow sponsored">Ver en Mercado Libre</a></div>`;
+grid.innerHTML+=`<div class="card"><span class="badge">-${off}% HOY</span><h3>${p.nombre}</h3><p>${p.descripcion}</p><div class="old">$${p.antes.toLocaleString("es-AR")}</div><div class="price">$${p.precio.toLocaleString("es-AR")}</div><div class="extra">${p.extra}</div><a class="btn" href="${p.link}" target="_blank" rel="nofollow sponsored">Ver en Mercado Libre</a></div>`;
 });
 </script>
 </body>
