@@ -62,7 +62,7 @@ window.PRODUCTS = [
   },
   {
     id: "ventilador-exahome-3-en-1",
-    featured: false,
+    featured: true,
     name: "Ventilador Exahome 3 en 1 de pie, pared y turbo",
     category: "Ventilación",
     description: "Ventilador Exahome de 18 pulgadas con tres velocidades, tres aspas metálicas y cabezal oscilante. Puede utilizarse de pie, en pared o como turbo de mesa. Potencia de referencia: 75 W.",
@@ -74,7 +74,7 @@ window.PRODUCTS = [
   },
   {
     id: "ventilador-gadnic-aero-vnt318",
-    featured: false,
+    featured: true,
     name: "Ventilador Gadnic Aero VNT318 18 pulgadas 3 en 1",
     category: "Ventilación",
     description: "Ventilador Gadnic de 18 pulgadas con tres velocidades, tres aspas metálicas y cabezal oscilante. Se puede usar de pie, piso o pared. Potencia indicada por el fabricante: 100 W.",
