@@ -31,7 +31,7 @@ function productCards(products) {
         <h3>${safeName}</h3>
         <p class="product-description">${safeDescription}</p>
         <p class="product-price">${product.price == null ? "Consultar precio" : formatPrice(product)}</p>
-        <a class="buy-button" href="${safeUrl}" target="_blank" rel="sponsored nofollow noopener">Ver en la tienda <span aria-hidden="true">↗</span></a>
+        <a class="buy-button" href="${safeUrl}" target="_blank" rel="sponsored nofollow noopener">Ver precio en Mercado Libre <span aria-hidden="true">↗</span></a>
       </div>
     </article>`;
   }).join("");
@@ -54,7 +54,7 @@ function renderProducts() {
   const allProducts = window.PRODUCTS || [];
   const featuredGrid = document.getElementById("featured-grid");
   if (featuredGrid) {
-    featuredGrid.innerHTML = productCards(allProducts.filter(product => product.featured));
+    featuredGrid.innerHTML = productCards(allProducts.filter(product => product.featured).slice(0, 4));
   }
   let products = allProducts.filter(product => {
     const matchesCategory = activeCategory === "Todos" || product.category === activeCategory;
