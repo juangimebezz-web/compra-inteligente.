@@ -558,3 +558,53 @@ body{background:#f5f7fa;color:var(--ink)}
   .hero-slogan strong,.hero-slogan span{font-size:25px}
   .hero-slogan p{font-size:12px;line-height:1.5}
 }
+
+
+/* CONEXIA · marketing de portada y propuesta de valor */
+.hero-banner .hero-cta{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  margin-top:16px;
+  padding:13px 20px;
+  border-radius:9px;
+  background:#0757cf;
+  color:#fff;
+  font-size:14px;
+  font-weight:800;
+  box-shadow:0 7px 18px rgba(7,87,207,.18);
+  transition:transform .18s,background .18s;
+}
+.hero-banner .hero-cta:hover{background:#0647aa;transform:translateY(-2px)}
+.hero-banner .hero-cta span{font-size:19px}
+.opportunity-band{
+  max-width:1444px;
+  margin:18px auto 0;
+  padding:28px 36px;
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  gap:35px;
+  align-items:center;
+  background:#073b70;
+  color:#fff;
+  border-radius:14px;
+}
+.opportunity-band .eyebrow{color:#ffe600;margin:0 0 9px}
+.opportunity-intro h2{max-width:570px;color:#fff;font-size:clamp(23px,3vw,34px);line-height:1.12;letter-spacing:-1px}
+.opportunity-intro>p:last-child{max-width:560px;margin:10px 0 0;color:#d9e6f4;font-size:13px;line-height:1.6}
+.opportunity-points{display:grid;gap:10px}
+.opportunity-points>div{display:flex;align-items:center;gap:13px;padding:9px 12px;border:1px solid #ffffff28;border-radius:9px;background:#ffffff0b}
+.opportunity-points>div>span{font-size:13px;font-weight:850;color:#ffe600}
+.opportunity-points p{margin:0}
+.opportunity-points strong,.opportunity-points small{display:block}
+.opportunity-points strong{font-size:13px;color:#fff}
+.opportunity-points small{margin-top:3px;font-size:11px;line-height:1.4;color:#d1dfed}
+@media(max-width:700px){
+  .hero-banner .hero-cta{margin-top:13px;padding:12px 16px;font-size:12px}
+  .opportunity-band{margin:12px 10px 0;padding:21px 18px;grid-template-columns:1fr;gap:17px;border-radius:12px}
+  .opportunity-intro h2{font-size:24px}
+  .opportunity-intro>p:last-child{font-size:12px}
+  .opportunity-points{gap:8px}
+  .opportunity-points>div{padding:8px 10px}
+}
