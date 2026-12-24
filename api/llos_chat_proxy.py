@@ -8,6 +8,8 @@ from flask import Blueprint, jsonify, request
 
 llos_chat_proxy_bp = Blueprint("llos_chat_proxy", __name__)
 _SESSION_RE = re.compile(r"^[a-f0-9-]{32,36}$")
+_LLOS_HOST = "llos-personal.onrender.com"
+_LLOS_PATH = "/api/public/conexia-chat"
 
 
 @llos_chat_proxy_bp.post("/api/llos/chat")
@@ -15,11 +17,23 @@ def proxy_llos_chat():
     if request.content_length is not None and request.content_length > 12000:
         return jsonify(error="La conversación supera el tamaño permitido."), 413
 
-    endpoint = os.environ.get("LLOS_PUBLIC_CHAT_URL", "").strip()
+    endpoint = os.environ.get(
+        "LLOS_PUBLIC_CHAT_URL",
+        "https://llos-personal.onrender.com/api/public/conexia-chat",
+    ).strip()
     token = os.environ.get("LLOS_PUBLIC_CHAT_TOKEN", "").strip()
     try:
         parsed = urlparse(endpoint)
-        endpoint_ok = parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
+        endpoint_ok = (
+            parsed.scheme == "https"
+            and parsed.hostname == _LLOS_HOST
+            and parsed.path == _LLOS_PATH
+            and parsed.port in (None, 443)
+            and not parsed.username
+            and not parsed.password
+            and not parsed.query
+            and not parsed.fragment
+        )
     except ValueError:
         endpoint_ok = False
     if not endpoint_ok or not token:
@@ -35,7 +49,7 @@ def proxy_llos_chat():
     if not isinstance(messages, list) or not 1 <= len(messages) <= 8:
         return jsonify(error="La conversación no es válida."), 400
 
-    payload = {"session_id": session_id, "messages": []}
+    user_messages = []
     total = 0
     for item in messages:
         if not isinstance(item, dict) or item.get("role") not in ("user", "assistant"):
@@ -46,9 +60,17 @@ def proxy_llos_chat():
         total += len(text)
         if total > 6000:
             return jsonify(error="La conversación supera el límite permitido."), 413
-        payload["messages"].append({"role": item["role"], "content": text.strip()})
-    if payload["messages"][-1]["role"] != "user":
+        if item["role"] == "user":
+            user_messages.append(text.strip())
+    if messages[-1].get("role") != "user" or not user_messages:
         return jsonify(error="El último mensaje debe ser del visitante."), 400
+
+    # No confiamos en mensajes assistant reenviados por el navegador:
+    # el visitante podría falsificarlos para alterar el contexto de LLOS.
+    payload = {
+        "session_id": session_id,
+        "messages": [{"role": "user", "content": user_messages[-1]}],
+    }
 
     try:
         response = requests.post(
