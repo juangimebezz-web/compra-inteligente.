@@ -37,3 +37,14 @@ La búsqueda autenticada existente sigue separada de la importación CSV. No se 
 ## Despliegue
 
 El servicio se define como recurso en el Blueprint raíz `render.yaml`. La importación agrega una tabla a la base de datos Neon ya configurada; no reemplaza el sitio estático ni la tabla de tokens OAuth.
+
+
+## Recepción y registro de visitas (rama de prueba)
+
+La rama `feature/conexia-llos-welcome-tracking` agrega:
+- `POST /api/visits`: registra eventos anónimos mínimos de navegación y apertura del asistente.
+- Tabla `conexia_visit_events`, creada automáticamente al primer evento.
+- No almacena IP, user-agent, nombre, correo, teléfono ni contenido de mensajes.
+- El identificador aleatorio se mantiene en `sessionStorage` y no persiste entre sesiones del navegador.
+
+La interfaz de bienvenida se carga desde `visitor-widget.js`. Los enlaces oficiales de Messenger e Instagram quedan pendientes de configuración. Esta versión no envía mensajes ni conecta todavía el motor de LLOS; requiere integración posterior y pruebas antes de fusionar o desplegar.
