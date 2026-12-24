@@ -2,7 +2,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 API_DIR = str(Path(__file__).resolve().parents[1])
 if API_DIR not in sys.path:
@@ -27,9 +27,10 @@ class PublicAffiliateCatalogTests(unittest.TestCase):
         self.assertTrue(all(item["affiliateUrl"].startswith("https://meli.la/") for item in payload["products"]))
 
     def test_public_catalog_includes_read_only_imported_products(self):
-        connection = unittest.mock.MagicMock()
+        connection = MagicMock()
         connection.__enter__.return_value = connection
         connection.__exit__.return_value = False
+        connection.execute.return_value.fetchone.return_value = ["catalog_products"]
         connection.execute.return_value.fetchall.return_value = [
             ("producto-extra", "Organizador", "Cocina", "Descripción", 12500, "ARS",
              "https://images.example.com/item.jpg", "https://meli.la/abc123", False)
@@ -41,7 +42,7 @@ class PublicAffiliateCatalogTests(unittest.TestCase):
         products = response.get_json()["products"]
         imported = next(item for item in products if item["id"] == "producto-extra")
         self.assertEqual(imported["source"], "conexia_imported")
-        connection.execute.assert_called_once()
+        self.assertEqual(connection.execute.call_count, 2)
         self.assertIn("SELECT", connection.execute.call_args.args[0].upper())
 
     def test_public_catalog_rejects_non_affiliate_hosts(self):
