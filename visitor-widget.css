@@ -1,0 +1,16 @@
+.conexia-assistant{position:fixed;right:20px;bottom:20px;z-index:9999;font-family:inherit}
+.conexia-assistant-launcher{display:flex;align-items:center;gap:9px;border:0;border-radius:999px;padding:13px 18px;background:#0757cf;color:#fff;font:700 14px inherit;box-shadow:0 8px 26px #073b7040;cursor:pointer}
+.conexia-assistant-launcher span:first-child{font-size:19px}
+.conexia-assistant-panel{width:min(340px,calc(100vw - 32px));margin-bottom:12px;overflow:hidden;border:1px solid #dce7f5;border-radius:16px;background:#fff;box-shadow:0 16px 48px #102a4330}
+.conexia-assistant-panel[hidden]{display:none}
+.conexia-assistant-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#073b70;color:#fff}
+.conexia-assistant-avatar{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#ffe600;color:#073b70;font-weight:900}
+.conexia-assistant-head strong,.conexia-assistant-head small{display:block}
+.conexia-assistant-head small{margin-top:2px;color:#d9e6f4;font-size:11px}
+.conexia-assistant-close{margin-left:auto;border:0;background:transparent;color:#fff;font-size:25px;cursor:pointer}
+.conexia-assistant-message{padding:18px 18px 8px;color:#193247;font-size:14px;line-height:1.5}
+.conexia-assistant-message p{margin:6px 0 0;color:#617486}
+.conexia-assistant-action,.conexia-assistant-contact{display:flex;justify-content:space-between;align-items:center;margin:10px 16px;padding:12px 14px;border-radius:9px;background:#0757cf;color:#fff;font-size:13px;font-weight:750}
+.conexia-assistant-contact{margin-top:8px;background:#eaf2ff;color:#0757cf}
+.conexia-assistant-note{margin:12px 18px 16px;color:#738294;font-size:10px;line-height:1.5}
+@media(max-width:600px){.conexia-assistant{right:12px;bottom:12px}.conexia-assistant-launcher{padding:12px 15px}}
