@@ -29,3 +29,14 @@
 .conexia-assistant-note{margin:3px 14px 8px}
 .conexia-assistant-action{margin:4px 12px 12px}
 .conexia-assistant-contact{margin:5px 12px}
+
+.conexia-assistant-consent{position:fixed;left:16px;bottom:16px;z-index:10000;width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:16px;border:1px solid #dce7f5;border-radius:14px;background:#fff;color:#193247;box-shadow:0 12px 36px #102a4330;font-family:Inter,system-ui,sans-serif}
+.conexia-assistant-consent[hidden]{display:none}
+.conexia-assistant-consent strong{display:block;font-size:14px}
+.conexia-assistant-consent p{margin:8px 0;color:#53677b;font-size:12px;line-height:1.5}
+.conexia-assistant-consent>a{color:#0757cf;font-size:12px;font-weight:650}
+.conexia-consent-actions{display:flex;gap:8px;margin-top:12px}
+.conexia-consent-actions button{flex:1;padding:10px 8px;border:1px solid #0757cf;border-radius:8px;font:700 11px/1.2 inherit;cursor:pointer}
+.conexia-consent-accept{background:#0757cf;color:#fff}
+.conexia-consent-reject{background:#fff;color:#0757cf}
+@media(max-width:600px){.conexia-assistant-consent{left:12px;bottom:12px;width:min(330px,calc(100vw - 24px))}}
