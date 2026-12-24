@@ -14,7 +14,15 @@ from llos_chat_proxy import register_llos_chat_proxy
 from public_affiliate_catalog import register_public_affiliate_catalog
 
 app = Flask(__name__)
-CORS(app, resources={r"/api/*": {"origins": os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com"), "supports_credentials": True}})
+_raw_origins = os.getenv(
+    "CORS_ORIGINS",
+    os.getenv(
+        "CORS_ORIGIN",
+        "https://compra-inteligente-zy8p.onrender.com,https://conexia-preview.onrender.com",
+    ),
+)
+_allowed_origins = [origin.strip().rstrip("/") for origin in _raw_origins.split(",") if origin.strip()]
+CORS(app, resources={r"/api/*": {"origins": _allowed_origins, "supports_credentials": False}})
 register_oauth_routes(app)
 register_catalog_import_routes(app)
 register_candidate_routes(app)
