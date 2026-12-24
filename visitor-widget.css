@@ -36,7 +36,7 @@
 .conexia-assistant-consent p{margin:8px 0;color:#53677b;font-size:12px;line-height:1.5}
 .conexia-assistant-consent>a{color:#0757cf;font-size:12px;font-weight:650}
 .conexia-consent-actions{display:flex;gap:8px;margin-top:12px}
-.conexia-consent-actions button{flex:1;padding:10px 8px;border:1px solid #0757cf;border-radius:8px;font:700 11px/1.2 inherit;cursor:pointer}
+.conexia-consent-actions button{flex:1;padding:10px 8px;border:1px solid #0757cf;border-radius:8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .conexia-consent-accept{background:#0757cf;color:#fff}
 .conexia-consent-reject{background:#fff;color:#0757cf}
 @media(max-width:600px){.conexia-assistant-consent{left:12px;bottom:12px;width:min(330px,calc(100vw - 24px))}}
