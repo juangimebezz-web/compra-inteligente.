@@ -10,6 +10,7 @@ from mercadolibre_oauth import get_access_token, register_oauth_routes
 from catalog_import import register_catalog_import_routes
 from catalog_candidates import register_candidate_routes
 from visitor_tracking import register_visitor_tracking_routes
+from llos_chat_proxy import register_llos_chat_proxy
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com"), "supports_credentials": True}})
@@ -17,6 +18,7 @@ register_oauth_routes(app)
 register_catalog_import_routes(app)
 register_candidate_routes(app)
 register_visitor_tracking_routes(app)
+register_llos_chat_proxy(app)
 
 ML_SEARCH_URL = "https://api.mercadolibre.com/sites/MLA/search"
 CACHE_SECONDS = 60
