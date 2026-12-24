@@ -36,11 +36,10 @@
   };
 
   function track(eventType) {
-    const body = JSON.stringify({ ...attribution, event_type: eventType });
     fetch(API_BASE + "/api/visits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body,
+      body: JSON.stringify({ ...attribution, event_type: eventType }),
       keepalive: true
     }).catch(() => {});
   }
@@ -55,18 +54,19 @@
   const root = document.createElement("div");
   root.className = "conexia-assistant";
   root.innerHTML = `
-    <section class="conexia-assistant-panel" id="conexia-assistant-panel" hidden aria-label="Asistente de Conexia">
+    <section class="conexia-assistant-panel" id="conexia-assistant-panel" hidden aria-label="Asistente de compras">
       <div class="conexia-assistant-head">
-        <span class="conexia-assistant-avatar" aria-hidden="true">C</span>
-        <div><strong>Conexia</strong><small>Asistente de compras</small></div>
+        <span class="conexia-assistant-avatar" aria-hidden="true">L</span>
+        <div><strong>LLOS · CONEXIA</strong><small>Asistente de compras</small></div>
         <button class="conexia-assistant-close" type="button" aria-label="Cerrar">×</button>
       </div>
-      <div class="conexia-assistant-message">
-        <strong>¡Hola! 👋</strong>
-        <p>¿Qué estás buscando? Puedo ayudarte a descubrir productos y comparar opciones.</p>
-      </div>
-      <a class="conexia-assistant-action" href="#catalogo">Buscar un producto <span>→</span></a>
-      <p class="conexia-assistant-note">Estamos preparando la atención directa con LLOS por los canales oficiales de Conexia.</p>
+      <div class="conexia-assistant-messages" role="log" aria-live="polite"></div>
+      <form class="conexia-assistant-form">
+        <input class="conexia-assistant-input" type="text" maxlength="1800" placeholder="¿Qué estás buscando?" aria-label="Tu mensaje" required>
+        <button class="conexia-assistant-send" type="submit" aria-label="Enviar">➤</button>
+      </form>
+      <p class="conexia-assistant-note">No compartas contraseñas, claves ni datos bancarios.</p>
+      <a class="conexia-assistant-action" href="#catalogo">Ver catálogo <span>→</span></a>
     </section>
     <button class="conexia-assistant-launcher" type="button" aria-expanded="false" aria-controls="conexia-assistant-panel">
       <span aria-hidden="true">✦</span><span>¿Te ayudo?</span>
@@ -76,12 +76,71 @@
   const panel = root.querySelector(".conexia-assistant-panel");
   const launcher = root.querySelector(".conexia-assistant-launcher");
   const close = root.querySelector(".conexia-assistant-close");
+  const form = root.querySelector(".conexia-assistant-form");
+  const input = root.querySelector(".conexia-assistant-input");
+  const send = root.querySelector(".conexia-assistant-send");
+  const messagesNode = root.querySelector(".conexia-assistant-messages");
   const catalogAction = root.querySelector(".conexia-assistant-action");
+
+  const history = [{
+    role: "assistant",
+    content: "¡Hola! Soy LLOS, el asistente de compras de CONEXIA. ¿Qué producto estás buscando o qué necesitás resolver?"
+  }];
+
+  function addMessage(role, content) {
+    const bubble = document.createElement("div");
+    bubble.className = "conexia-chat-bubble " + (role === "user" ? "is-user" : "is-assistant");
+    bubble.textContent = content;
+    messagesNode.appendChild(bubble);
+    messagesNode.scrollTop = messagesNode.scrollHeight;
+  }
+
+  addMessage("assistant", history[0].content);
+
+  async function sendMessage(message) {
+    history.push({ role: "user", content: message });
+    addMessage("user", message);
+    input.value = "";
+    input.disabled = true;
+    send.disabled = true;
+    send.textContent = "…";
+    try {
+      const response = await fetch(API_BASE + "/api/llos/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, messages: history.slice(-8) })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok || typeof data.respuesta !== "string") {
+        throw new Error(data.error || "No pude responder en este momento. Intentá nuevamente.");
+      }
+      history.push({ role: "assistant", content: data.respuesta });
+      if (history.length > 8) history.splice(1, history.length - 8);
+      addMessage("assistant", data.respuesta);
+    } catch (error) {
+      addMessage("assistant", error.message || "No pude conectar con LLOS. Probá de nuevo en un momento.");
+      history.pop();
+    } finally {
+      input.disabled = false;
+      send.disabled = false;
+      send.textContent = "➤";
+      input.focus();
+    }
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (message && !input.disabled) sendMessage(message);
+  });
 
   function setOpen(open) {
     panel.hidden = !open;
     launcher.setAttribute("aria-expanded", String(open));
-    if (open) track("chat_open");
+    if (open) {
+      track("chat_open");
+      input.focus();
+    }
   }
 
   launcher.addEventListener("click", () => setOpen(panel.hidden));
@@ -103,8 +162,8 @@
     link.href = url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = channel === "messenger" ? "Hablar por Messenger" : "Hablar por Instagram";
+    link.textContent = channel === "messenger" ? "Continuar por Messenger" : "Continuar por Instagram";
     link.addEventListener("click", () => track("contact_click"));
-    root.querySelector(".conexia-assistant-note").before(link);
+    root.querySelector(".conexia-assistant-note").after(link);
   });
 })();
