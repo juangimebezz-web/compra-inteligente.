@@ -6,7 +6,6 @@ from urllib.parse import urlparse
 from flask import Blueprint, jsonify
 
 import mercadolibre_oauth as oauth
-from catalog_import import _ensure_catalog_table
 
 bp = Blueprint("public_affiliate_catalog", __name__)
 _STATIC_PATH = Path(__file__).with_name("public_affiliate_catalog.json")
@@ -65,14 +64,18 @@ def public_affiliate_products():
     # el catálogo curado estático sigue respondiendo.
     try:
         with oauth._db() as conn:
-            _ensure_catalog_table(conn)
-            rows = conn.execute("""
-                SELECT id, name, category, description, price, currency,
-                       image_url, affiliate_url, featured
-                FROM catalog_products
-                ORDER BY featured DESC, updated_at DESC, name ASC
-                LIMIT 1000
-            """).fetchall()
+            table_exists = conn.execute(
+                "SELECT to_regclass('public.catalog_products')"
+            ).fetchone()
+            rows = []
+            if table_exists and table_exists[0]:
+                rows = conn.execute("""
+                    SELECT id, name, category, description, price, currency,
+                           image_url, affiliate_url, featured
+                    FROM catalog_products
+                    ORDER BY featured DESC, updated_at DESC, name ASC
+                    LIMIT 1000
+                """).fetchall()
         known_ids = {item["id"] for item in products}
         for row in rows:
             item = _clean_product({
