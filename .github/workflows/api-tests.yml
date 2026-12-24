@@ -40,6 +40,8 @@ jobs:
         run: node --check app.js
       - name: Check candidate panel JavaScript syntax
         run: node --check admin-candidates.js
+      - name: Check visitor widget JavaScript syntax
+        run: node --check visitor-widget.js
       - name: Validate storefront HTML
         run: python -c "from pathlib import Path; from html.parser import HTMLParser; p=HTMLParser(); p.feed(Path('index.html').read_text(encoding='utf-8')); html=Path('index.html').read_text(encoding='utf-8'); assert 'conversion.css' in html and 'sort-select' in html and 'disclosure' in html and 'preguntas-frecuentes' in html; print('Storefront HTML and conversion components OK')"
       - name: Validate unified admin navigation
