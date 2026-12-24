@@ -1,5 +1,5 @@
 .conexia-assistant{position:fixed;right:20px;bottom:20px;z-index:9999;font-family:inherit}
-.conexia-assistant-launcher{display:flex;align-items:center;gap:9px;border:0;border-radius:999px;padding:13px 18px;background:#0757cf;color:#fff;font:700 14px inherit;box-shadow:0 8px 26px #073b7040;cursor:pointer}
+.conexia-assistant-launcher{display:flex;align-items:center;gap:9px;border:0;border-radius:999px;padding:13px 18px;background:#0757cf;color:#fff;font:700 14px/1.2 Inter,system-ui,sans-serif;box-shadow:0 8px 26px #073b7040;cursor:pointer}
 .conexia-assistant-launcher span:first-child{font-size:19px}
 .conexia-assistant-panel{width:min(340px,calc(100vw - 32px));margin-bottom:12px;overflow:hidden;border:1px solid #dce7f5;border-radius:16px;background:#fff;box-shadow:0 16px 48px #102a4330}
 .conexia-assistant-panel[hidden]{display:none}
