@@ -1,6 +1,7 @@
 (() => {
   const API_BASE = "https://compra-inteligente-catalog-api-z24f.onrender.com";
   const SESSION_KEY = "conexia_visit_session";
+  const CONSENT_KEY = "conexia_tracking_consent_v1";
   const CONTACT_CHANNELS = window.CONEXIA_CONTACT_CHANNELS || {};
 
   function getSessionId() {
@@ -26,6 +27,13 @@
 
   const sessionId = getSessionId();
   const params = new URLSearchParams(window.location.search);
+  let trackingConsent = false;
+  try {
+    trackingConsent = localStorage.getItem(CONSENT_KEY) === "accepted";
+  } catch {
+    trackingConsent = false;
+  }
+
   const attribution = {
     session_id: sessionId,
     source: params.get("utm_source") || "",
@@ -36,15 +44,14 @@
   };
 
   function track(eventType) {
+    if (!trackingConsent) return;
     fetch(API_BASE + "/api/visits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...attribution, event_type: eventType }),
+      body: JSON.stringify({ ...attribution, event_type: eventType, consent: true }),
       keepalive: true
     }).catch(() => {});
   }
-
-  track("page_view");
 
   const style = document.createElement("link");
   style.rel = "stylesheet";
@@ -54,6 +61,15 @@
   const root = document.createElement("div");
   root.className = "conexia-assistant";
   root.innerHTML = `
+    <section class="conexia-assistant-consent" role="dialog" aria-label="Preferencias de privacidad" hidden>
+      <strong>Tu privacidad importa</strong>
+      <p>Con tu permiso, registramos visitas y clics de forma seudónima para medir cómo se usa CONEXIA. No registramos el texto del chat ni datos de contacto.</p>
+      <a href="informacion.html#privacidad" target="_blank" rel="noopener noreferrer">Leer política de privacidad</a>
+      <div class="conexia-consent-actions">
+        <button class="conexia-consent-accept" type="button">Aceptar seguimiento</button>
+        <button class="conexia-consent-reject" type="button">Rechazar</button>
+      </div>
+    </section>
     <section class="conexia-assistant-panel" id="conexia-assistant-panel" hidden aria-label="Asistente de compras">
       <div class="conexia-assistant-head">
         <span class="conexia-assistant-avatar" aria-hidden="true">L</span>
@@ -73,6 +89,9 @@
     </button>`;
   document.body.appendChild(root);
 
+  const consentPanel = root.querySelector(".conexia-assistant-consent");
+  const consentAccept = root.querySelector(".conexia-consent-accept");
+  const consentReject = root.querySelector(".conexia-consent-reject");
   const panel = root.querySelector(".conexia-assistant-panel");
   const launcher = root.querySelector(".conexia-assistant-launcher");
   const close = root.querySelector(".conexia-assistant-close");
@@ -81,6 +100,22 @@
   const send = root.querySelector(".conexia-assistant-send");
   const messagesNode = root.querySelector(".conexia-assistant-messages");
   const catalogAction = root.querySelector(".conexia-assistant-action");
+
+  if (!trackingConsent) {
+    let existingChoice = null;
+    try { existingChoice = localStorage.getItem(CONSENT_KEY); } catch {}
+    if (existingChoice !== "rejected") consentPanel.hidden = false;
+  }
+
+  function saveConsent(value) {
+    trackingConsent = value === "accepted";
+    try { localStorage.setItem(CONSENT_KEY, value); } catch {}
+    consentPanel.hidden = true;
+    if (trackingConsent) track("page_view");
+  }
+
+  consentAccept.addEventListener("click", () => saveConsent("accepted"));
+  consentReject.addEventListener("click", () => saveConsent("rejected"));
 
   const history = [{
     role: "assistant",
@@ -166,4 +201,6 @@
     link.addEventListener("click", () => track("contact_click"));
     root.querySelector(".conexia-assistant-note").after(link);
   });
+
+  if (trackingConsent) track("page_view");
 })();
