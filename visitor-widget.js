@@ -37,11 +37,6 @@
 
   function track(eventType) {
     const body = JSON.stringify({ ...attribution, event_type: eventType });
-    if (navigator.sendBeacon) {
-      const blob = new Blob([body], { type: "application/json" });
-      navigator.sendBeacon(API_BASE + "/api/visits", blob);
-      return;
-    }
     fetch(API_BASE + "/api/visits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -90,6 +85,7 @@
   }
 
   launcher.addEventListener("click", () => setOpen(panel.hidden));
+  window.setTimeout(() => setOpen(true), 1200);
   close.addEventListener("click", () => setOpen(false));
   catalogAction.addEventListener("click", () => {
     track("catalog_click");
