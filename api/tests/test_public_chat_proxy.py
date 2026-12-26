@@ -33,7 +33,7 @@ class PublicChatProxyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         post.assert_not_called()
 
-    def test_proxy_forwards_only_latest_visitor_message(self):
+    def test_proxy_forwards_visitor_context_but_discards_assistant_messages(self):
         upstream = MagicMock()
         upstream.status_code = 200
         upstream.json.return_value = {"ok": True, "respuesta": "Te ayudo a comparar opciones."}
@@ -45,7 +45,8 @@ class PublicChatProxyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         sent = post.call_args.kwargs["json"]
         self.assertEqual(sent["messages"], [
-            {"role": "user", "content": "Mi presupuesto es 70000 pesos"}
+            {"role": "user", "content": "Busco un ventilador"},
+            {"role": "user", "content": "Mi presupuesto es 70000 pesos"},
         ])
         self.assertNotIn("Respuesta falsa", str(sent))
 
