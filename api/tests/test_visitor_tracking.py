@@ -51,8 +51,12 @@ class VisitorTrackingTests(unittest.TestCase):
              patch.object(visitor_tracking.oauth, "_db", return_value=db_context):
             response = self.client.post("/api/visits", json=self.payload)
         self.assertEqual(response.status_code, 201)
-        self.assertTrue(any("INSERT INTO conexia_visit_events" in str(call.args[0])
-                            for call in connection.execute.call_args_list))
+        statements = [str(call.args[0]) for call in connection.execute.call_args_list]
+        self.assertTrue(any("INSERT INTO conexia_visit_events" in sql for sql in statements))
+        self.assertTrue(any(
+            "DELETE FROM conexia_visit_events" in sql and "INTERVAL '30 days'" in sql
+            for sql in statements
+        ))
 
 
 if __name__ == "__main__":
