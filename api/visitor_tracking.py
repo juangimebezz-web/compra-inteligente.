@@ -132,6 +132,12 @@ def record_visit_event():
     try:
         with oauth._db() as conn:
             _ensure_visit_table(conn)
+            # Purga los eventos vencidos en la misma operación de escritura.
+            # No requiere cron, servicio adicional ni nueva infraestructura.
+            conn.execute("""
+                DELETE FROM conexia_visit_events
+                WHERE created_at < NOW() - INTERVAL '30 days'
+            """)
             conn.execute("""
                 INSERT INTO conexia_visit_events
                     (session_id, event_type, source, medium, campaign, page_path, referrer_host)
