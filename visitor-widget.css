@@ -40,3 +40,5 @@
 .conexia-consent-accept{background:#0757cf;color:#fff}
 .conexia-consent-reject{background:#fff;color:#0757cf}
 @media(max-width:600px){.conexia-assistant-consent{left:12px;bottom:12px;width:min(330px,calc(100vw - 24px))}}
+
+.conexia-privacy-settings{display:block;margin:0 12px 12px;padding:7px 10px;border:0;background:transparent;color:#0757cf;text-decoration:underline;font:600 11px Inter,system-ui,sans-serif;cursor:pointer}
