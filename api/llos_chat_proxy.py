@@ -65,11 +65,11 @@ def proxy_llos_chat():
     if messages[-1].get("role") != "user" or not user_messages:
         return jsonify(error="El último mensaje debe ser del visitante."), 400
 
-    # No confiamos en mensajes assistant reenviados por el navegador:
-    # el visitante podría falsificarlos para alterar el contexto de LLOS.
+    # Sólo reenviamos mensajes escritos por el visitante. El historial de
+    # respuestas assistant del navegador no es confiable y se descarta.
     payload = {
         "session_id": session_id,
-        "messages": [{"role": "user", "content": user_messages[-1]}],
+        "messages": [{"role": "user", "content": item} for item in user_messages[-4:]],
     }
 
     try:
