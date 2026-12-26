@@ -74,6 +74,7 @@
         <button class="conexia-assistant-send" type="submit" aria-label="Enviar">➤</button>
       </form>
       <p class="conexia-assistant-note">No compartas contraseñas, claves ni datos bancarios.</p>
+      <button class="conexia-privacy-settings" type="button">Preferencias de privacidad</button>
       <a class="conexia-assistant-action" href="#catalogo">Ver catálogo <span>→</span></a>
     </section>
     <button class="conexia-assistant-launcher" type="button" aria-expanded="false" aria-controls="conexia-assistant-panel">
@@ -84,6 +85,7 @@
   const consentPanel = root.querySelector(".conexia-assistant-consent");
   const consentAccept = root.querySelector(".conexia-consent-accept");
   const consentReject = root.querySelector(".conexia-consent-reject");
+  const privacySettings = root.querySelector(".conexia-privacy-settings");
   const panel = root.querySelector(".conexia-assistant-panel");
   const launcher = root.querySelector(".conexia-assistant-launcher");
   const close = root.querySelector(".conexia-assistant-close");
@@ -101,6 +103,7 @@
 
   function saveConsent(value) {
     trackingConsent = value === "accepted";
+    if (!trackingConsent) trackingSessionId = null;
     try { localStorage.setItem(CONSENT_KEY, value); } catch {}
     consentPanel.hidden = true;
     if (trackingConsent) {
@@ -111,6 +114,10 @@
 
   consentAccept.addEventListener("click", () => saveConsent("accepted"));
   consentReject.addEventListener("click", () => saveConsent("rejected"));
+  privacySettings.addEventListener("click", () => {
+    consentPanel.hidden = false;
+    consentPanel.querySelector("strong").textContent = "Preferencias de privacidad";
+  });
 
   const history = [{
     role: "assistant",
