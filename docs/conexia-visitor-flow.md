@@ -29,7 +29,7 @@ Esta rama prepara una experiencia de atención para visitantes. Los cambios sigu
 - Esta rama no integra Business Suite ni envía DMs.
 
 ## Pendientes antes de producción
-1. El plazo previsto es de 30 días. La API purga eventos vencidos cuando recibe una nueva escritura consentida; falta una tarea programada diaria para garantizar la eliminación aun sin tráfico. No habilitar analítica en producción hasta implementar y probar esa tarea.
+1. Retención de 30 días implementada en código: la API purga al recibir eventos y el workflow purge-conexia-analytics.yml solicita una purga diaria (04:23 UTC). Antes de producción configurar el mismo secreto CONEXIA_ANALYTICS_PURGE_TOKEN en GitHub Actions y en Render API, ejecutar una purga manual de prueba y verificar el resultado.
 2. Confirmar y configurar los enlaces oficiales de Messenger e Instagram.
 3. Verificar individualmente los ocho enlaces en el programa de afiliados; no asumir comisión por el dominio corto.
 4. Ejecutar las pruebas de CI y probar chat, consentimiento, rechazo y CORS en preview.
