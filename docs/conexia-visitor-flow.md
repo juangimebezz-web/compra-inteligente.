@@ -1,31 +1,38 @@
-# CONEXIA · Registro de visitas y bienvenida
+# CONEXIA · Bienvenida, chat público y analítica opcional
 
-Esta rama agrega una primera capa de recepción para visitantes, sin modificar el sitio publicado ni habilitar despliegues.
+Esta rama prepara una experiencia de atención para visitantes. Los cambios siguen en revisión y no modifican el sitio publicado.
 
-## Qué incluye
-- Registro mínimo de eventos de visita y apertura del asistente en la API.
-- Identificador aleatorio temporal guardado en `sessionStorage`; no se usa una cookie persistente.
-- Atribución opcional por `utm_source`, `utm_medium` y `utm_campaign`.
-- Registro de la ruta visitada y solo el dominio del referente, sin guardar la URL completa.
-- Un saludo visible de Conexia con acceso al catálogo.
-- Enlaces de Messenger e Instagram configurables cuando se conozcan las URLs oficiales.
+## Flujo de bienvenida
+- El widget presenta un saludo de LLOS y puede abrirse automáticamente después de 1,2 segundos.
+- La persona puede cerrar el chat y continuar navegando.
+- El chat envía mensajes al proxy de la API de CONEXIA y éste se conecta con el endpoint público aislado de LLOS.
+- El historial del chat vive sólo en memoria de la página; el proxy descarta respuestas de asistente reenviadas por el navegador y conserva hasta cuatro mensajes escritos por el visitante para dar contexto.
+- El chat no utiliza recuerdos privados, herramientas del panel, ni acciones externas.
 
-## Qué no incluye todavía
-- No envía mensajes privados automáticamente.
-- No conecta todavía el chat con el motor de IA de LLOS.
-- No guarda nombres, correos, teléfonos ni el texto de mensajes.
-- No atribuye ventas ni comisiones; solo registra visitas e interacciones de la web.
+## Analítica opcional
+- Antes de registrar visitas o clics, el widget solicita consentimiento explícito.
+- Si la persona rechaza, el chat y el catálogo siguen funcionando, pero no se envían eventos analíticos.
+- La elección se guarda en el almacenamiento local del navegador.
+- El identificador analítico aleatorio se crea sólo después de aceptar. El chat usa otro identificador temporal en memoria.
+- Con consentimiento pueden registrarse page_view, chat_open, catalog_click y contact_click, junto con UTM, ruta y dominio de referencia.
+- No se guardan en esta analítica IP, agente de usuario, nombre, correo, teléfono ni texto de chat.
+- La API aplica límites de solicitudes por sesión y por proceso.
 
-## Activación posterior
-La API requiere desplegar esta rama por separado para que `POST /api/visits` exista. El widget se incluye desde la web, pero no se debe fusionar ni desplegar hasta completar la conexión con LLOS, configurar los enlaces oficiales de Meta, revisar privacidad y probar en preview.
+## Catálogo y afiliación
+- El endpoint público sólo ofrece los ocho productos incluidos en api/public_affiliate_catalog.json.
+- La validación del dominio meli.la no prueba que un enlace atribuya una comisión. Cada enlace debe verificarse desde la cuenta y las herramientas oficiales del programa de afiliados antes de publicarse.
+- El JSON es una copia curada de productos del catálogo del sitio y debe mantenerse sincronizado con products.js.
 
-Configurar en la página, antes de cargar `visitor-widget.js`:
+## Canales externos
+- Messenger e Instagram se mostrarán sólo cuando se configuren URLs oficiales confirmadas en window.CONEXIA_CONTACT_CHANNELS.
+- Una visita a la web no autoriza mensajes privados automáticos. La persona debe iniciar o aceptar el contacto en la plataforma correspondiente.
+- Esta rama no integra Business Suite ni envía DMs.
 
-```js
-window.CONEXIA_CONTACT_CHANNELS = {
-  messenger: "https://m.me/ID_DE_LA_PAGINA",
-  instagram: "https://ig.me/m/USUARIO"
-};
-```
+## Pendientes antes de producción
+1. Definir un plazo de conservación y un proceso automático verificable de eliminación de eventos analíticos.
+2. Confirmar y configurar los enlaces oficiales de Messenger e Instagram.
+3. Verificar individualmente los ocho enlaces en el programa de afiliados; no asumir comisión por el dominio corto.
+4. Ejecutar las pruebas de CI y probar chat, consentimiento, rechazo y CORS en preview.
+5. Configurar los secretos de conexión en Render sólo con autorización específica del usuario.
 
-No reemplazar los valores de ejemplo sin confirmar las URLs reales.
+No fusionar ni desplegar esta rama sin autorización expresa.
