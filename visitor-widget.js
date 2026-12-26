@@ -17,6 +17,7 @@
   // se crea recién cuando la persona acepta el seguimiento.
   const chatSessionId = createSessionId();
   let trackingSessionId = null;
+  const pendingTrackingRequests = new Set();
   const params = new URLSearchParams(window.location.search);
   let trackingConsent = false;
   try {
@@ -37,12 +38,15 @@
   function track(eventType) {
     if (!trackingConsent) return;
     if (!trackingSessionId) trackingSessionId = createSessionId();
+    const controller = new AbortController();
+    pendingTrackingRequests.add(controller);
     fetch(API_BASE + "/api/visits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...attribution, event_type: eventType, consent: true }),
-      keepalive: true
-    }).catch(() => {});
+      keepalive: true,
+      signal: controller.signal
+    }).catch(() => {}).finally(() => pendingTrackingRequests.delete(controller));
   }
 
   const style = document.createElement("link");
@@ -103,7 +107,11 @@
 
   function saveConsent(value) {
     trackingConsent = value === "accepted";
-    if (!trackingConsent) trackingSessionId = null;
+    if (!trackingConsent) {
+      trackingSessionId = null;
+      pendingTrackingRequests.forEach(controller => controller.abort());
+      pendingTrackingRequests.clear();
+    }
     try { localStorage.setItem(CONSENT_KEY, value); } catch {}
     consentPanel.hidden = true;
     if (trackingConsent) {
