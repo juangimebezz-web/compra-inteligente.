@@ -8,7 +8,7 @@ from flask import Blueprint, jsonify, request
 
 llos_chat_proxy_bp = Blueprint("llos_chat_proxy", __name__)
 _SESSION_RE = re.compile(r"^[a-f0-9-]{32,36}$")
-_LLOS_HOST = "llos-personal.onrender.com"
+_LLOS_HOSTS = {"llos-personal.onrender.com", "llos-conexia-preview.onrender.com"}
 _LLOS_PATH = "/api/public/conexia-chat"
 
 
@@ -26,7 +26,7 @@ def proxy_llos_chat():
         parsed = urlparse(endpoint)
         endpoint_ok = (
             parsed.scheme == "https"
-            and parsed.hostname == _LLOS_HOST
+            and parsed.hostname in _LLOS_HOSTS
             and parsed.path == _LLOS_PATH
             and parsed.port in (None, 443)
             and not parsed.username
