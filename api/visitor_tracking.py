@@ -1,4 +1,6 @@
 """Registro mínimo de eventos de visitantes, sólo con consentimiento explícito."""
+import hmac
+import os
 import re
 import time
 from collections import defaultdict, deque
@@ -147,6 +149,28 @@ def record_visit_event():
         return jsonify({"error": "No se pudo registrar el evento."}), 503
 
     return jsonify({"recorded": True}), 201, {"Cache-Control": "no-store"}
+
+
+
+@visitor_bp.post("/api/admin/analytics/purge")
+def purge_expired_analytics():
+    expected = os.environ.get("CONEXIA_ANALYTICS_PURGE_TOKEN", "")
+    supplied = request.headers.get("Authorization", "")
+    if not expected or not hmac.compare_digest(supplied, "Bearer " + expected):
+        return jsonify({"error": "No autorizado."}), 401
+    try:
+        with oauth._db() as conn:
+            _ensure_visit_table(conn)
+            cursor = conn.execute("""
+                DELETE FROM conexia_visit_events
+                WHERE created_at < NOW() - INTERVAL '30 days'
+            """)
+            deleted = max(0, int(getattr(cursor, "rowcount", 0) or 0))
+    except Exception:
+        return jsonify({"error": "No se pudo ejecutar la purga."}), 503
+    return jsonify({"ok": True, "deleted": deleted, "retention_days": 30}), 200, {
+        "Cache-Control": "no-store"
+    }
 
 
 def register_visitor_tracking_routes(app):
