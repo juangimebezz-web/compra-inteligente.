@@ -179,16 +179,20 @@
     if (message && !input.disabled) sendMessage(message);
   });
 
-  function setOpen(open) {
+  function setOpen(open, trackManualOpen = false) {
     panel.hidden = !open;
     launcher.setAttribute("aria-expanded", String(open));
     if (open) {
-      track("chat_open");
+      if (trackManualOpen) track("chat_open");
       input.focus();
     }
   }
 
-  launcher.addEventListener("click", () => setOpen(panel.hidden));
+  launcher.addEventListener("click", () => {
+    const opening = panel.hidden;
+    setOpen(opening, opening);
+  });
+  // La bienvenida automática no cuenta como una apertura iniciada por el visitante.
   window.setTimeout(() => setOpen(true), 1200);
   close.addEventListener("click", () => setOpen(false));
   catalogAction.addEventListener("click", () => {
