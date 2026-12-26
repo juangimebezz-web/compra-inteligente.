@@ -29,7 +29,7 @@ Esta rama prepara una experiencia de atención para visitantes. Los cambios sigu
 - Esta rama no integra Business Suite ni envía DMs.
 
 ## Pendientes antes de producción
-1. Definir un plazo de conservación y un proceso automático verificable de eliminación de eventos analíticos.
+1. El plazo previsto es de 30 días. La API purga eventos vencidos cuando recibe una nueva escritura consentida; falta una tarea programada diaria para garantizar la eliminación aun sin tráfico. No habilitar analítica en producción hasta implementar y probar esa tarea.
 2. Confirmar y configurar los enlaces oficiales de Messenger e Instagram.
 3. Verificar individualmente los ocho enlaces en el programa de afiliados; no asumir comisión por el dominio corto.
 4. Ejecutar las pruebas de CI y probar chat, consentimiento, rechazo y CORS en preview.
