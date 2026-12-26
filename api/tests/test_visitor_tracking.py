@@ -42,6 +42,30 @@ class VisitorTrackingTests(unittest.TestCase):
         db.assert_not_called()
         self.assertEqual(response.headers.get("Retry-After"), "30")
 
+    def test_scheduled_purge_requires_token(self):
+        with patch.dict(os.environ, {"CONEXIA_ANALYTICS_PURGE_TOKEN": "secret-token"}), \
+             patch.object(visitor_tracking.oauth, "_db") as db:
+            response = self.client.post("/api/admin/analytics/purge")
+        self.assertEqual(response.status_code, 401)
+        db.assert_not_called()
+
+    def test_scheduled_purge_deletes_only_events_older_than_30_days(self):
+        connection = MagicMock()
+        db_context = MagicMock()
+        db_context.__enter__.return_value = connection
+        connection.execute.return_value.rowcount = 3
+        with patch.dict(os.environ, {"CONEXIA_ANALYTICS_PURGE_TOKEN": "secret-token"}), \
+             patch.object(visitor_tracking.oauth, "_db", return_value=db_context):
+            response = self.client.post(
+                "/api/admin/analytics/purge",
+                headers={"Authorization": "Bearer secret-token"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["deleted"], 3)
+        sql = str(connection.execute.call_args.args[0])
+        self.assertIn("DELETE FROM conexia_visit_events", sql)
+        self.assertIn("INTERVAL '30 days'", sql)
+
     def test_consented_event_is_inserted(self):
         connection = MagicMock()
         db_context = MagicMock()
