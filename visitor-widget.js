@@ -4,28 +4,19 @@
   const CONSENT_KEY = "conexia_tracking_consent_v1";
   const CONTACT_CHANNELS = window.CONEXIA_CONTACT_CHANNELS || {};
 
-  function getSessionId() {
-    try {
-      let id = sessionStorage.getItem(SESSION_KEY);
-      if (!id) {
-        id = typeof crypto !== "undefined" && crypto.randomUUID
-          ? crypto.randomUUID()
-          : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, char => {
-              const random = Math.random() * 16 | 0;
-              return (char === "x" ? random : (random & 3 | 8)).toString(16);
-            });
-        sessionStorage.setItem(SESSION_KEY, id);
-      }
-      return id;
-    } catch {
-      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, char => {
-        const random = Math.random() * 16 | 0;
-        return (char === "x" ? random : (random & 3 | 8)).toString(16);
-      });
-    }
+  function createSessionId() {
+    return typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, char => {
+          const random = Math.random() * 16 | 0;
+          return (char === "x" ? random : (random & 3 | 8)).toString(16);
+        });
   }
 
-  const sessionId = getSessionId();
+  // El chat usa un identificador sólo en memoria. El identificador analítico
+  // se crea recién cuando la persona acepta el seguimiento.
+  const chatSessionId = createSessionId();
+  let trackingSessionId = null;
   const params = new URLSearchParams(window.location.search);
   let trackingConsent = false;
   try {
@@ -35,7 +26,7 @@
   }
 
   const attribution = {
-    session_id: sessionId,
+    get session_id() { return trackingSessionId; },
     source: params.get("utm_source") || "",
     medium: params.get("utm_medium") || "",
     campaign: params.get("utm_campaign") || "",
@@ -45,6 +36,7 @@
 
   function track(eventType) {
     if (!trackingConsent) return;
+    if (!trackingSessionId) trackingSessionId = createSessionId();
     fetch(API_BASE + "/api/visits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -111,7 +103,10 @@
     trackingConsent = value === "accepted";
     try { localStorage.setItem(CONSENT_KEY, value); } catch {}
     consentPanel.hidden = true;
-    if (trackingConsent) track("page_view");
+    if (trackingConsent) {
+      trackingSessionId = createSessionId();
+      track("page_view");
+    }
   }
 
   consentAccept.addEventListener("click", () => saveConsent("accepted"));
@@ -143,7 +138,7 @@
       const response = await fetch(API_BASE + "/api/llos/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: sessionId, messages: history.slice(-8) })
+        body: JSON.stringify({ session_id: chatSessionId, messages: history.slice(-8) })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok || typeof data.respuesta !== "string") {
@@ -202,5 +197,8 @@
     root.querySelector(".conexia-assistant-note").after(link);
   });
 
-  if (trackingConsent) track("page_view");
+  if (trackingConsent) {
+    trackingSessionId = createSessionId();
+    track("page_view");
+  }
 })();
