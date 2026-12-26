@@ -33,6 +33,19 @@ class PublicChatProxyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         post.assert_not_called()
 
+
+    def test_proxy_allows_isolated_llos_preview_destination(self):
+        upstream = MagicMock()
+        upstream.status_code = 200
+        upstream.json.return_value = {"ok": True, "respuesta": "Hola desde la prueba."}
+        with patch.dict(os.environ, {
+            "LLOS_PUBLIC_CHAT_URL": "https://llos-conexia-preview.onrender.com/api/public/conexia-chat",
+            "LLOS_PUBLIC_CHAT_TOKEN": "test-token",
+        }), patch("llos_chat_proxy.requests.post", return_value=upstream) as post:
+            response = self.client.post("/api/llos/chat", json=self.payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(post.call_args.args[0], "https://llos-conexia-preview.onrender.com/api/public/conexia-chat")
+
     def test_proxy_forwards_visitor_context_but_discards_assistant_messages(self):
         upstream = MagicMock()
         upstream.status_code = 200
