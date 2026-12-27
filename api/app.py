@@ -22,7 +22,10 @@ _raw_origins = os.getenv(
     ),
 )
 _allowed_origins = [origin.strip().rstrip("/") for origin in _raw_origins.split(",") if origin.strip()]
-CORS(app, resources={r"/api/*": {"origins": _allowed_origins, "supports_credentials": False}})
+CORS(app, resources={
+    r"/api/admin/.*": {"origins": _allowed_origins, "supports_credentials": True},
+    r"/api/.*": {"origins": _allowed_origins, "supports_credentials": False},
+})
 register_oauth_routes(app)
 register_catalog_import_routes(app)
 register_candidate_routes(app)
