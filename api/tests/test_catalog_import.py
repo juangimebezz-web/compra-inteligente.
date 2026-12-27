@@ -160,10 +160,10 @@ class CatalogImportTests(unittest.TestCase):
         connection.__enter__.return_value = connection
         connection.__exit__.return_value = False
         csv_text = (
-            "id,name,category,description,price,currency,image,affiliate_url,featured\\n"
-            "producto-sesion,Producto de sesión,Casa,Prueba,1000,ARS,,https://meli.la/sesion,false\\n"
+            "id,name,category,description,price,currency,image,affiliate_url,featured\n"
+            "producto-sesion,Producto de sesión,Casa,Prueba,1000,ARS,,https://meli.la/sesion,false\n"
         )
-        with patch.dict(os.environ, {"CORS_ORIGIN": origin}), \\
+        with patch.dict(os.environ, {"CORS_ORIGIN": origin}), \
              patch.object(catalog_import.oauth, "_db", return_value=connection):
             login = self.client.post(
                 "/api/admin/session/login",
