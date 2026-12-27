@@ -154,5 +154,38 @@ class CatalogImportTests(unittest.TestCase):
         self.assertNotIn("Access-Control-Allow-Credentials", response.headers)
 
 
+    def test_admin_session_cookie_can_import_csv_from_allowed_origin(self):
+        origin = "https://compra-inteligente-zy8p.onrender.com"
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        csv_text = (
+            "id,name,category,description,price,currency,image,affiliate_url,featured\\n"
+            "producto-sesion,Producto de sesión,Casa,Prueba,1000,ARS,,https://meli.la/sesion,false\\n"
+        )
+        with patch.dict(os.environ, {"CORS_ORIGIN": origin}), \\
+             patch.object(catalog_import.oauth, "_db", return_value=connection):
+            login = self.client.post(
+                "/api/admin/session/login",
+                json={"username": "catalog-admin", "password": "test-only-password"},
+                headers={"Origin": origin},
+                base_url="https://localhost",
+            )
+            self.assertEqual(login.status_code, 200)
+            self.assertIn("session=", login.headers.get("Set-Cookie", ""))
+            response = self.client.post(
+                "/api/admin/catalog/import",
+                data=self._csv_upload(csv_text),
+                headers={"Origin": origin},
+                content_type="multipart/form-data",
+                base_url="https://localhost",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["imported"], 1)
+        self.assertEqual(connection.execute.call_count, 2)
+
+
+
 if __name__ == "__main__":
     unittest.main()
