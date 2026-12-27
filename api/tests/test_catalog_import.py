@@ -115,5 +115,44 @@ class CatalogImportTests(unittest.TestCase):
         self.assertEqual(response.get_json()["products"][0]["affiliateUrl"], "https://meli.la/abc123")
 
 
+    def test_admin_session_login_sets_cookie_and_credentialed_cors(self):
+        origin = "https://compra-inteligente-zy8p.onrender.com"
+        response = self.client.post(
+            "/api/admin/session/login",
+            json={"username": "catalog-admin", "password": "test-only-password"},
+            headers={"Origin": origin},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), origin)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Credentials"), "true")
+        self.assertIn("session=", response.headers.get("Set-Cookie", ""))
+        self.assertIn("SameSite=None", response.headers.get("Set-Cookie", ""))
+
+    def test_admin_session_rejects_untrusted_origin(self):
+        response = self.client.post(
+            "/api/admin/session/login",
+            json={"username": "catalog-admin", "password": "test-only-password"},
+            headers={"Origin": "https://sitio-no-autorizado.example"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn("Access-Control-Allow-Origin", response.headers)
+
+    def test_public_api_does_not_allow_credentials(self):
+        origin = "https://compra-inteligente-zy8p.onrender.com"
+        response = self.client.options(
+            "/api/llos/chat",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        )
+
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), origin)
+        self.assertNotIn("Access-Control-Allow-Credentials", response.headers)
+
+
 if __name__ == "__main__":
     unittest.main()
