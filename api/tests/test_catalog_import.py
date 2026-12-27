@@ -115,5 +115,77 @@ class CatalogImportTests(unittest.TestCase):
         self.assertEqual(response.get_json()["products"][0]["affiliateUrl"], "https://meli.la/abc123")
 
 
+    def test_admin_session_login_sets_cookie_and_credentialed_cors(self):
+        origin = "https://compra-inteligente-zy8p.onrender.com"
+        response = self.client.post(
+            "/api/admin/session/login",
+            json={"username": "catalog-admin", "password": "test-only-password"},
+            headers={"Origin": origin},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), origin)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Credentials"), "true")
+        self.assertIn("session=", response.headers.get("Set-Cookie", ""))
+        self.assertIn("SameSite=None", response.headers.get("Set-Cookie", ""))
+
+    def test_admin_session_rejects_untrusted_origin(self):
+        response = self.client.post(
+            "/api/admin/session/login",
+            json={"username": "catalog-admin", "password": "test-only-password"},
+            headers={"Origin": "https://sitio-no-autorizado.example"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn("Access-Control-Allow-Origin", response.headers)
+
+    def test_public_api_does_not_allow_credentials(self):
+        origin = "https://compra-inteligente-zy8p.onrender.com"
+        response = self.client.options(
+            "/api/llos/chat",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        )
+
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), origin)
+        self.assertNotIn("Access-Control-Allow-Credentials", response.headers)
+
+
+    def test_admin_session_cookie_can_import_csv_from_allowed_origin(self):
+        origin = "https://compra-inteligente-zy8p.onrender.com"
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.__exit__.return_value = False
+        csv_text = (
+            "id,name,category,description,price,currency,image,affiliate_url,featured\n"
+            "producto-sesion,Producto de sesión,Casa,Prueba,1000,ARS,,https://meli.la/sesion,false\n"
+        )
+        with patch.dict(os.environ, {"CORS_ORIGIN": origin}), \
+             patch.object(catalog_import.oauth, "_db", return_value=connection):
+            login = self.client.post(
+                "/api/admin/session/login",
+                json={"username": "catalog-admin", "password": "test-only-password"},
+                headers={"Origin": origin},
+                base_url="https://localhost",
+            )
+            self.assertEqual(login.status_code, 200)
+            self.assertIn("session=", login.headers.get("Set-Cookie", ""))
+            response = self.client.post(
+                "/api/admin/catalog/import",
+                data=self._csv_upload(csv_text),
+                headers={"Origin": origin},
+                content_type="multipart/form-data",
+                base_url="https://localhost",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["imported"], 1)
+        self.assertEqual(connection.execute.call_count, 2)
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,32 @@
+name: Purge expired Conexia analytics
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  purge:
+    name: Delete analytics older than 30 days
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required secrets
+        env:
+          PURGE_TOKEN: ${{ secrets.CONEXIA_ANALYTICS_PURGE_TOKEN }}
+        run: |
+          if [ -z "$PURGE_TOKEN" ]; then
+            echo "::error::Missing repository secret CONEXIA_ANALYTICS_PURGE_TOKEN"
+            exit 1
+          fi
+      - name: Purge expired events
+        env:
+          PURGE_TOKEN: ${{ secrets.CONEXIA_ANALYTICS_PURGE_TOKEN }}
+        run: |
+          curl --fail --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $PURGE_TOKEN" \
+            --header "Accept: application/json" \
+            https://compra-inteligente-catalog-api-z24f.onrender.com/api/admin/analytics/purge

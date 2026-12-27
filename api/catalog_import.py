@@ -112,9 +112,10 @@ def _parse_product(row, line_number):
 
 
 def _admin_origin_allowed():
-    expected = urlparse(os.getenv(
-        "CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com"
-    ).strip())
+    raw_origins = os.getenv(
+        "CORS_ORIGINS",
+        os.getenv("CORS_ORIGIN", "https://compra-inteligente-zy8p.onrender.com"),
+    )
     actual = urlparse(request.headers.get("Origin", "").strip())
 
     def normalized_origin(parsed):
@@ -133,8 +134,15 @@ def _admin_origin_allowed():
         except ValueError:
             return None
 
-    expected_origin = normalized_origin(expected)
-    return expected_origin is not None and normalized_origin(actual) == expected_origin
+    actual_origin = normalized_origin(actual)
+    if actual_origin is None:
+        return False
+    allowed_origins = {
+        normalized_origin(urlparse(origin.strip()))
+        for origin in raw_origins.split(",")
+        if origin.strip()
+    }
+    return actual_origin in allowed_origins
 
 
 @catalog_import_bp.post("/api/admin/session/login")
