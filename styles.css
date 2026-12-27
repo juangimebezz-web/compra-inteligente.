@@ -637,3 +637,53 @@ body{background:#f5f7fa;color:var(--ink)}
   .product-badge{font-size:8px;padding:6px 7px;right:6px;top:6px}
   .buy-button{min-height:37px;font-size:9px}
 }
+
+
+/* CONEXIA — identidad oficial azul marino, azul intenso y turquesa */
+:root{
+  --navy:#092653;
+  --blue:#0876d9;
+  --mint:#e2f7f5;
+  --ink:#17324f;
+  --muted:#64778b;
+  --paper:#f7fafc;
+  --line:#e3ebf2;
+  --white:#fff;
+  --accent:#08b7ba;
+}
+body{background:var(--paper);color:var(--ink)}
+.site-header{background:#fff;border-bottom-color:var(--line)}
+.brand,.brand-name{color:var(--navy)}
+.brand-mark{background:var(--navy);color:#fff}
+.header-link{color:var(--blue);background:#eaf4ff}
+.main-nav a:hover,.main-nav .nav-home,.main-nav .nav-active{color:var(--blue)}
+.hero,.hero-banner{background:linear-gradient(115deg,#f0f7ff 0%,#fff 62%)}
+.eyebrow,.hero-kicker{color:var(--blue)}
+.eyebrow-dot{background:var(--accent);box-shadow:0 0 0 4px #08b7ba20}
+h1,h2,h3,.art-card b,.product-info h3,.product-price{color:var(--navy)}
+h1 span,.hero h1 span,.hero-banner h1 em{color:var(--blue)}
+.primary-button,.buy-button,.hero-banner .hero-cta{background:var(--blue);color:#fff;box-shadow:0 7px 18px #0876d924}
+.primary-button:hover,.buy-button:hover,.hero-banner .hero-cta:hover{background:var(--navy)}
+.art-circle,.hero-glow{background:#e2f7f5}
+.art-circle:after{border-color:#9adfdd}
+.art-card>span,.trust-icon{background:#e2f7f5;color:#078f95}
+.art-spark,.showcase-spark{color:var(--accent)}
+.featured-section{background:#f3fbfb}
+.featured-section .eyebrow{color:#078f95}
+.search-box:focus-within,.header-search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #0876d91c}
+.category-chip.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.product-card{border-color:var(--line)}
+.product-visual{background:linear-gradient(145deg,#f2f8fc,#e7f5f5)}
+.product-category{color:var(--navy);background:#e2f7f5}
+.product-badge,.showcase-pill{background:#e2f7f5;color:#087f87}
+.opportunity-band{background:var(--navy);color:#fff}
+.opportunity-band .eyebrow,.opportunity-points>div>span{color:#42d4d0}
+.opportunity-points>div{border-color:#ffffff28;background:#ffffff0b}
+.site-footer{background:var(--navy);color:#eef6fc}
+.footer-brand{color:#fff}
+.footer-brand .brand-mark{background:var(--accent);color:var(--navy)}
+.site-footer .disclosure{color:#c5d5e5}
+@media(max-width:760px){
+  .site-header{background:#fff}
+  .hero,.hero-banner{background:linear-gradient(180deg,#f0f7ff 0%,#fff 100%)}
+}
