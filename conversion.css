@@ -41,3 +41,11 @@
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
+
+
+/* CONEXIA — colores de conversión alineados con la marca */
+.affiliate-note{border-left-color:#08b7ba}
+.affiliate-note-icon{background:#e2f7f5;color:#078f95}
+.affiliate-note strong,.faq-list summary{color:#092653}
+.sort-control{color:#64778b}
+.sort-control select:focus{outline-color:#0876d955}
