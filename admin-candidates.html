@@ -22,10 +22,25 @@
 <div class="stats"><span class="stat">Candidatos: <b id="count">0</b></span><span class="stat">Pendientes: <b id="pending">0</b></span><span class="stat">Publicados: <b id="published">0</b></span></div>
 <div class="actions"><button class="btn secondary" id="refreshBtn">Actualizar lista</button><button class="btn secondary" id="logoutBtn">Cerrar sesión</button></div><div class="status" id="globalStatus"></div>
 </section>
-<section class="panel"><h2>Agregar producto con un enlace</h2><p class="muted">Pegá el enlace de una publicación de Mercado Libre. Vamos a recuperar automáticamente los datos que la página permita consultar y guardar el producto como candidato.</p>
+<section class="panel"><h2>Agregar producto con un enlace</h2><p class="muted">Pegá el enlace de una publicación de Mercado Libre. CONEXIA recuperará los datos y te mostrará una vista previa. No se guardará nada hasta que lo confirmes.</p>
 <div class="field"><label for="productLink">Enlace de Mercado Libre</label><input id="productLink" type="url" inputmode="url" placeholder="https://www.mercadolibre.com.ar/..." autocomplete="url"></div>
-<div class="actions"><button class="btn" id="importLinkBtn">Detectar y agregar producto</button></div>
+<div class="actions"><button class="btn" id="importLinkBtn">Obtener producto</button></div>
 <div class="status" id="linkStatus" role="status" aria-live="polite"></div>
+<div id="previewPanel" class="panel hidden" style="margin-top:14px">
+<h2>Vista previa del producto</h2><p class="muted">Revisá la información recuperada. Los campos editables se guardarán solamente cuando confirmes.</p>
+<div class="item" style="grid-template-columns:110px minmax(0,1fr)">
+<div><img id="previewImage" class="hidden" alt="Imagen del producto" style="width:100px;height:100px"><div id="previewNoImage" class="muted">Imagen no disponible</div></div>
+<div class="grid">
+<div class="field full"><label for="previewName">Nombre</label><input id="previewName" maxlength="180"></div>
+<div class="field"><label for="previewCategory">Categoría</label><input id="previewCategory" maxlength="80"></div>
+<div class="field"><label for="previewPrice">Precio (<span id="previewCurrency">ARS</span>)</label><input id="previewPrice" inputmode="decimal" placeholder="No disponible"></div>
+<div class="field full"><label for="previewDescription">Descripción</label><textarea id="previewDescription" maxlength="2000" style="min-height:90px"></textarea></div>
+<div class="field full"><label>ID detectado</label><p class="muted" id="previewId"></p></div>
+<div class="field full"><label>Enlace original</label><p class="muted" id="previewSource" style="overflow-wrap:anywhere"></p></div>
+</div></div>
+<div class="actions"><button class="btn" id="savePreviewBtn">Guardar producto como candidato</button><button class="btn secondary" type="button" onclick="document.getElementById('previewPanel').classList.add('hidden')">Cancelar</button></div>
+<div class="status" id="previewStatus" role="status" aria-live="polite"></div>
+</div>
 <p class="muted">La ficha queda pendiente de revisión. Para publicarla en la tienda necesitás agregar el enlace generado desde Afiliados y Creadores. El enlace común no genera comisión por sí solo.</p>
 </section>
 <details class="panel"><summary style="cursor:pointer;font-weight:700">Carga avanzada por lote (opcional)</summary><p class="muted">Para importar varias fichas preparadas en formato JSON.</p>
@@ -35,5 +50,5 @@
 <section class="panel"><h2>Revisión de candidatos</h2><div id="items" class="list"><p class="muted">Cargando...</p></div></section>
 </div>
 </main>
-<script src="admin-candidates.js?v=20261216-editar-ficha-1" defer></script>
+<script src="admin-candidates.js?v=20261228-vista-previa-1" defer></script>
 </body></html>
