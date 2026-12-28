@@ -50,21 +50,46 @@ $("logoutBtn").addEventListener("click",async()=>{
   $("app").classList.add("hidden");$("login").classList.remove("hidden");
   status("loginStatus","Sesión cerrada.");
 });
+let previewProduct = null;
 $("importLinkBtn").addEventListener("click",async()=>{
  const url=$("productLink").value.trim();
  if(!url){status("linkStatus","Pegá primero el enlace del producto.",true);return;}
  const button=$("importLinkBtn");
  button.disabled=true;button.textContent="Consultando Mercado Libre...";
- status("linkStatus","Recuperando los datos de la publicación...");
+ status("linkStatus","Recuperando los datos. Todavía no se guardará nada...");
+ $("previewPanel").classList.add("hidden");previewProduct=null;
  try{
-  const data=await api("/api/admin/candidates/import-link",{method:"POST",body:JSON.stringify({url})});
-  const product=data.candidate||{};
-  const price=product.price!==null&&product.price!==undefined?" · $"+product.price+" "+(product.currency||"ARS"):" · precio no disponible";
-  status("linkStatus","Producto agregado: "+(product.name||"Producto")+" · "+(product.category||"Sin categoría")+price+". Revisá la ficha abajo.");
-  $("productLink").value="";
-  await load();
+  const data=await api("/api/admin/candidates/preview-link",{method:"POST",body:JSON.stringify({url})});
+  previewProduct=data.preview||{};
+  $("previewName").value=previewProduct.name||"";
+  $("previewCategory").value=previewProduct.category||"";
+  $("previewDescription").value=previewProduct.description||"";
+  $("previewPrice").value=previewProduct.price===null||previewProduct.price===undefined?"":String(previewProduct.price);
+  $("previewCurrency").textContent=previewProduct.currency||"ARS";
+  $("previewId").textContent=previewProduct.id||"No disponible";
+  $("previewSource").textContent=previewProduct.source_url||url;
+  $("previewImage").src=previewProduct.image||"";
+  $("previewImage").classList.toggle("hidden",!previewProduct.image);
+  $("previewNoImage").classList.toggle("hidden",!!previewProduct.image);
+  $("previewPanel").classList.remove("hidden");
+  status("linkStatus","Ficha recuperada. Revisá los datos y elegí si querés guardarla.");
  }catch(e){status("linkStatus",e.message,true);}
- finally{button.disabled=false;button.textContent="Detectar y agregar producto";}
+ finally{button.disabled=false;button.textContent="Obtener producto";}
+});
+$("savePreviewBtn").addEventListener("click",async()=>{
+ if(!previewProduct)return;
+ const name=$("previewName").value.trim();
+ const category=$("previewCategory").value.trim();
+ if(!name||!category){status("previewStatus","Completá el nombre y la categoría antes de guardar.",true);return;}
+ const button=$("savePreviewBtn");button.disabled=true;button.textContent="Guardando...";
+ try{
+  const candidate={...previewProduct,name,category,description:$("previewDescription").value.trim(),price:$("previewPrice").value.trim()||null};
+  const data=await api("/api/admin/candidates",{method:"POST",body:JSON.stringify({candidates:[candidate]})});
+  status("previewStatus",data.message+" Ya podés agregar el enlace afiliado en la lista de candidatos.");
+  $("previewPanel").classList.add("hidden");$("productLink").value="";previewProduct=null;
+  await load();
+ }catch(e){status("previewStatus",e.message,true);}
+ finally{button.disabled=false;button.textContent="Guardar producto como candidato";}
 });
 $("bulkBtn").addEventListener("click",async()=>{
  status("bulkStatus","Revisando lote...");
