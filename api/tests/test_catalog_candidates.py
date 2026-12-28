@@ -176,6 +176,33 @@ class CandidateRoutesTests(unittest.TestCase):
 
 
 
+    def test_preview_link_returns_metadata_without_writing_to_database(self):
+        html = """
+        <html><head>
+        <meta property="og:title" content="Producto de prueba | Mercado Libre">
+        <meta property="og:image" content="https://http2.mlstatic.com/foto.webp">
+        <meta property="og:description" content="Descripción original">
+        <meta property="product:price:amount" content="12999.50">
+        <meta property="product:price:currency" content="ARS">
+        <link rel="canonical" href="https://www.mercadolibre.com.ar/p/MLA123456789">
+        </head></html>
+        """
+        response_page = MagicMock()
+        response_page.url = "https://www.mercadolibre.com.ar/p/MLA123456789"
+        response_page.text = html
+        response_page.raise_for_status.return_value = None
+        with patch("catalog_candidates.requests.get", return_value=response_page) as get_page, patch("catalog_candidates.oauth._db") as db:
+            response = self.client.post(
+                "/api/admin/candidates/preview-link",
+                json={"url": "https://www.mercadolibre.com.ar/p/MLA123456789"},
+                headers={"Authorization": self.auth},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["preview"]["id"], "MLA123456789")
+        self.assertEqual(response.get_json()["preview"]["name"], "Producto de prueba")
+        db.assert_not_called()
+        get_page.assert_called_once()
+
     def test_import_link_extracts_metadata_and_saves_pending_candidate(self):
         html = """
         <html><head>
