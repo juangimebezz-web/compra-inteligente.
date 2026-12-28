@@ -249,6 +249,24 @@ def list_candidates():
     except Exception:
         return jsonify({"error":"No se pudieron consultar los candidatos."}), 503
 
+@bp.post("/api/admin/candidates/preview-link")
+def preview_candidate_link():
+    """Recover product metadata without writing to the database."""
+    if not authorized():
+        return jsonify({"error":"Necesitás iniciar sesión como administrador."}), 401
+    payload = request.get_json(silent=True) or {}
+    try:
+        source_url = valid_https(payload.get("url"))
+        if not source_url:
+            raise ValueError("Pegá el enlace del producto.")
+        product = extract_product_metadata(source_url)
+        return jsonify({"success":True,"preview":product}), 200, {"Cache-Control":"no-store"}
+    except ValueError as exc:
+        return jsonify({"error":str(exc)}), 400
+    except Exception:
+        return jsonify({"error":"No se pudo recuperar la ficha. Intentá nuevamente."}), 503
+
+
 @bp.post("/api/admin/candidates/import-link")
 def import_candidate_link():
     if not authorized():
