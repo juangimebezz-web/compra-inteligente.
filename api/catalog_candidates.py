@@ -3,7 +3,7 @@ import os
 import re
 from decimal import Decimal, InvalidOperation
 from html.parser import HTMLParser
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 from flask import Blueprint, jsonify, request, session
@@ -145,23 +145,52 @@ def parse_market_price(value):
     except InvalidOperation:
         return None
 
+def _validated_product_url(value):
+    """Validate every URL before making an outbound product-page request."""
+    candidate = valid_https(value)
+    host = (urlparse(candidate).hostname or "").lower()
+    if host not in PRODUCT_HOSTS:
+        raise ValueError("El enlace debe permanecer dentro de los dominios de Mercado Libre.")
+    return candidate
+
+
 def extract_product_metadata(url):
-    original = valid_https(url)
-    initial_host = (urlparse(original).hostname or "").lower()
-    if initial_host not in PRODUCT_HOSTS:
-        raise ValueError("Pegá un enlace de Mercado Libre o meli.la.")
+    original = _validated_product_url(url)
+    current_url = original
+    max_redirects = 5
+    redirect_statuses = {301, 302, 303, 307, 308}
     try:
-        response = requests.get(original, headers=PRODUCT_HEADERS, timeout=15, allow_redirects=True)
-        response.raise_for_status()
+        for redirect_count in range(max_redirects + 1):
+            # Never let the HTTP client follow a Location before we validate it.
+            response = requests.get(
+                current_url, headers=PRODUCT_HEADERS, timeout=15,
+                allow_redirects=False,
+            )
+            status_code = getattr(response, "status_code", 200)
+            if status_code in redirect_statuses:
+                location = (getattr(response, "headers", {}) or {}).get("Location")
+                response.close()
+                if not location:
+                    raise ValueError("Mercado Libre devolvió una redirección sin destino.")
+                if redirect_count >= max_redirects:
+                    raise ValueError("El enlace contiene demasiadas redirecciones.")
+                next_url = _validated_product_url(urljoin(current_url, location))
+                current_url = next_url
+                continue
+            response.raise_for_status()
+            final_url = _validated_product_url(getattr(response, "url", "") or current_url)
+            page_html = response.text[:2_000_000]
+            response.close()
+            break
+        else:
+            raise ValueError("El enlace contiene demasiadas redirecciones.")
+    except ValueError:
+        raise
     except requests.RequestException as exc:
         raise ValueError("No pudimos abrir esa publicación de Mercado Libre. Revisá el enlace e intentá otra vez.") from exc
 
-    final_url = valid_https(response.url)
-    final_host = (urlparse(final_url).hostname or "").lower()
-    if final_host not in PRODUCT_HOSTS:
-        raise ValueError("El enlace no terminó en una publicación de Mercado Libre.")
     parser = ProductMetadataParser()
-    parser.feed(response.text[:2_000_000])
+    parser.feed(page_html)
     meta = parser.meta
     canonical = parser.canonical or final_url
 
@@ -185,7 +214,7 @@ def extract_product_metadata(url):
         collect_products(document)
     structured = products[0] if products else {}
 
-    product_id_match = re.search(r"\bMLA(?:U)?-?\d{6,}\b", final_url + " " + canonical + " " + response.text[:2_000_000], re.I)
+    product_id_match = re.search(r"\bMLA(?:U)?-?\d{6,}\b", final_url + " " + canonical + " " + page_html, re.I)
     if not product_id_match:
         raise ValueError("No pudimos identificar el código del producto en esa publicación.")
     product_id = product_id_match.group(0).replace("-", "").upper()

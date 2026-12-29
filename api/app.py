@@ -11,6 +11,7 @@ from catalog_import import register_catalog_import_routes
 from catalog_candidates import register_candidate_routes
 from visitor_tracking import register_visitor_tracking_routes
 from llos_chat_proxy import register_llos_chat_proxy
+from llos_admin_bridge import register_llos_admin_bridge
 from public_affiliate_catalog import register_public_affiliate_catalog
 
 app = Flask(__name__)
@@ -31,6 +32,7 @@ register_catalog_import_routes(app)
 register_candidate_routes(app)
 register_visitor_tracking_routes(app)
 register_llos_chat_proxy(app)
+register_llos_admin_bridge(app)
 register_public_affiliate_catalog(app)
 
 ML_SEARCH_URL = "https://api.mercadolibre.com/sites/MLA/search"

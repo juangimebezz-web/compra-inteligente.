@@ -191,6 +191,9 @@ class CandidateRoutesTests(unittest.TestCase):
         response_page.url = "https://www.mercadolibre.com.ar/p/MLA123456789"
         response_page.text = html
         response_page.raise_for_status.return_value = None
+        response_page.status_code = 200
+        response_page.headers = {}
+        response_page.close = MagicMock()
         with patch("catalog_candidates.requests.get", return_value=response_page) as get_page, patch("catalog_candidates.oauth._db") as db:
             response = self.client.post(
                 "/api/admin/candidates/preview-link",
@@ -271,6 +274,60 @@ class CandidateRoutesTests(unittest.TestCase):
         self.assertEqual(parse_market_price("12999.50"), Decimal("12999.50"))
         self.assertEqual(parse_market_price("1.234.567"), Decimal("1234567"))
         self.assertIsNone(parse_market_price("precio no disponible"))
+
+
+    def test_product_redirect_is_validated_before_following(self):
+        from catalog_candidates import extract_product_metadata
+        redirect = MagicMock()
+        redirect.status_code = 302
+        redirect.headers = {"Location": "https://example.com/collect"}
+        redirect.close = MagicMock()
+        with patch("catalog_candidates.requests.get", return_value=redirect) as get_page:
+            with self.assertRaisesRegex(ValueError, "dominios de Mercado Libre"):
+                extract_product_metadata("https://meli.la/example")
+        get_page.assert_called_once_with(
+            "https://meli.la/example",
+            headers=__import__("catalog_candidates").PRODUCT_HEADERS,
+            timeout=15,
+            allow_redirects=False,
+        )
+        redirect.close.assert_called_once()
+
+    def test_product_redirect_allows_valid_mercadolibre_destination(self):
+        from catalog_candidates import extract_product_metadata
+        redirect = MagicMock()
+        redirect.status_code = 302
+        redirect.headers = {"Location": "https://www.mercadolibre.com.ar/p/MLA123456789"}
+        redirect.close = MagicMock()
+        page = MagicMock()
+        page.status_code = 200
+        page.url = "https://www.mercadolibre.com.ar/p/MLA123456789"
+        page.headers = {}
+        page.text = '<html><head><meta property="og:title" content="Producto válido"></head></html>'
+        page.raise_for_status.return_value = None
+        page.close = MagicMock()
+        with patch("catalog_candidates.requests.get", side_effect=[redirect, page]) as get_page:
+            product = extract_product_metadata("https://meli.la/example")
+        self.assertEqual(product["id"], "MLA123456789")
+        self.assertEqual(get_page.call_count, 2)
+        self.assertTrue(all(call.kwargs["allow_redirects"] is False for call in get_page.call_args_list))
+        redirect.close.assert_called_once()
+        page.close.assert_called_once()
+
+    def test_product_redirect_limit_is_enforced(self):
+        from catalog_candidates import extract_product_metadata
+        redirects = []
+        for _ in range(6):
+            item = MagicMock()
+            item.status_code = 302
+            item.headers = {"Location": "https://meli.la/next"}
+            item.close = MagicMock()
+            redirects.append(item)
+        with patch("catalog_candidates.requests.get", side_effect=redirects) as get_page:
+            with self.assertRaisesRegex(ValueError, "demasiadas redirecciones"):
+                extract_product_metadata("https://meli.la/example")
+        self.assertEqual(get_page.call_count, 6)
+        self.assertTrue(all(item.close.call_count == 1 for item in redirects))
 
     def test_import_link_rejects_non_mercadolibre_hosts(self):
         response = self.client.post(
