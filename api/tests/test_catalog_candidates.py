@@ -276,6 +276,46 @@ class CandidateRoutesTests(unittest.TestCase):
         self.assertIsNone(parse_market_price("precio no disponible"))
 
 
+    def test_extracts_price_from_explicit_mercadolibre_description_fallback(self):
+        from catalog_candidates import extract_product_metadata
+        html = """
+        <html><head>
+        <meta property="og:title" content="Juego Caja Herramientas Lusqtoff SHL150-9 | Mercado Libre">
+        <meta property="og:description" content="¡Mirá lo que encontré! Juego Caja Herramientas Lusqtoff SHL150-9 - $ 260.999 en Mercado Libre.">
+        <link rel="canonical" href="https://www.mercadolibre.com.ar/p/MLA123456789">
+        </head></html>
+        """
+        page = MagicMock()
+        page.status_code = 200
+        page.url = "https://www.mercadolibre.com.ar/p/MLA123456789"
+        page.headers = {}
+        page.text = html
+        page.raise_for_status.return_value = None
+        with patch("catalog_candidates.requests.get", return_value=page):
+            product = extract_product_metadata("https://meli.la/example")
+        self.assertEqual(product["price"], Decimal("260999"))
+        self.assertEqual(product["currency"], "ARS")
+
+    def test_does_not_infer_price_from_unstructured_description(self):
+        from catalog_candidates import extract_product_metadata
+        html = """
+        <html><head>
+        <meta property="og:title" content="Producto de prueba | Mercado Libre">
+        <meta property="og:description" content="Oferta anterior $ 260.999, consultá disponibilidad.">
+        <link rel="canonical" href="https://www.mercadolibre.com.ar/p/MLA123456789">
+        </head></html>
+        """
+        page = MagicMock()
+        page.status_code = 200
+        page.url = "https://www.mercadolibre.com.ar/p/MLA123456789"
+        page.headers = {}
+        page.text = html
+        page.raise_for_status.return_value = None
+        with patch("catalog_candidates.requests.get", return_value=page):
+            product = extract_product_metadata("https://meli.la/example")
+        self.assertIsNone(product["price"])
+
+
     def test_product_redirect_is_validated_before_following(self):
         from catalog_candidates import extract_product_metadata
         redirect = MagicMock()
