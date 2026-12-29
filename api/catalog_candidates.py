@@ -192,6 +192,136 @@ def _breadcrumb_names(value):
     return names
 
 
+def _product_id_from_urls(*values):
+    for value in values:
+        match = re.search(r"\bMLA(?:U)?-?\d{6,}\b", str(value or ""), re.I)
+        if match:
+            return match.group(0).replace("-", "").upper()
+    return ""
+
+
+def _api_attribute_values(attributes):
+    values = {}
+    for attribute in attributes if isinstance(attributes, list) else []:
+        if not isinstance(attribute, dict):
+            continue
+        key = str(attribute.get("id") or "").upper()
+        value = attribute.get("value_name")
+        if not value:
+            entries = attribute.get("values") or []
+            if entries and isinstance(entries[0], dict):
+                value = entries[0].get("name")
+        if key and value:
+            values[key] = _schema_text(value)
+    return values
+
+
+def _official_api_product_metadata(product_id, original_url):
+    """Use Mercado Libre's authenticated public resources when page HTML is blocked."""
+    access_token = oauth.get_access_token()
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Accept": "application/json",
+    }
+    api_root = "https://api.mercadolibre.com"
+    user_product = {}
+    item_id = product_id
+
+    if product_id.startswith("MLAU"):
+        response = requests.get(
+            f"{api_root}/user-products/{product_id}",
+            headers=headers, timeout=15,
+        )
+        response.raise_for_status()
+        user_product = response.json()
+        seller_id = user_product.get("user_id")
+        if not seller_id or not str(seller_id).isdigit():
+            raise ValueError("La API no devolvió una publicación asociada al producto.")
+        search_response = requests.get(
+            f"{api_root}/users/{int(seller_id)}/items/search",
+            params={"user_product_id": product_id, "limit": 50},
+            headers=headers, timeout=15,
+        )
+        search_response.raise_for_status()
+        item_ids = search_response.json().get("results") or []
+        if not item_ids:
+            raise ValueError("No encontramos una publicación asociada a ese producto.")
+        item_id = str(item_ids[0])
+        if not re.fullmatch(r"MLA\d{6,}", item_id):
+            raise ValueError("Mercado Libre devolvió un identificador de publicación no válido.")
+
+    item_response = requests.get(
+        f"{api_root}/items/{item_id}", headers=headers, timeout=15,
+    )
+    item_response.raise_for_status()
+    item = item_response.json()
+    if not isinstance(item, dict) or not item.get("id"):
+        raise ValueError("La API de Mercado Libre no devolvió una ficha válida.")
+
+    attributes = _api_attribute_values(user_product.get("attributes"))
+    attributes.update(_api_attribute_values(item.get("attributes")))
+    category_id = str(item.get("category_id") or "")
+    category = category_id or "Sin categoría"
+    if category_id:
+        try:
+            category_response = requests.get(
+                f"{api_root}/categories/{category_id}",
+                headers=headers, timeout=10,
+            )
+            category_response.raise_for_status()
+            category = str(category_response.json().get("name") or category_id)
+        except (requests.RequestException, ValueError, TypeError):
+            pass
+
+    description = ""
+    try:
+        description_response = requests.get(
+            f"{api_root}/items/{item_id}/description",
+            headers=headers, timeout=10,
+        )
+        description_response.raise_for_status()
+        description = str(description_response.json().get("plain_text") or "")
+    except (requests.RequestException, ValueError, TypeError):
+        pass
+
+    pictures = item.get("pictures") or []
+    image = ""
+    if pictures and isinstance(pictures[0], dict):
+        image = pictures[0].get("secure_url") or pictures[0].get("url") or ""
+    if not image:
+        image = item.get("thumbnail") or ""
+    if image.startswith("http://"):
+        image = "https://" + image[len("http://"):]
+    if image:
+        image = valid_https(image)
+
+    name = str(item.get("title") or user_product.get("name") or "").strip()
+    if not name:
+        raise ValueError("Mercado Libre no devolvió el nombre del producto.")
+    price = parse_market_price(item.get("price"))
+    product_attributes = [
+        {"name": key.replace("_", " ").title(), "value": value}
+        for key, value in attributes.items()
+    ][:20]
+    return {
+        "id": product_id,
+        "name": name[:180],
+        "category": category[:80] or "Sin categoría",
+        "category_path": category,
+        "brand": attributes.get("BRAND", ""),
+        "model": attributes.get("MODEL", ""),
+        "sku": attributes.get("SELLER_SKU") or attributes.get("SKU", ""),
+        "mpn": attributes.get("MPN", ""),
+        "gtin": attributes.get("GTIN", ""),
+        "attributes": product_attributes,
+        "description": description[:2000],
+        "price": price,
+        "currency": str(item.get("currency_id") or "ARS").upper(),
+        "image": image,
+        "source_url": original_url,
+    }
+
+
 def extract_product_metadata(url):
     original = _validated_product_url(url)
     current_url = original
@@ -225,16 +355,22 @@ def extract_product_metadata(url):
     except ValueError:
         raise
     except requests.RequestException as exc:
-        # Diferenciar bloqueos y límites del sitio del resto de fallos de red.
-        # Esto evita atribuirle al usuario un enlace incorrecto cuando el servidor
-        # de Mercado Libre rechaza la consulta automatizada.
+        # Si Mercado Libre bloquea el HTML, intentar la API oficial cuando el
+        # enlace redirigido permita identificar el ítem o User Product.
         response = getattr(exc, "response", None)
         status_code = getattr(response, "status_code", None)
         if status_code == 403:
+            product_id = _product_id_from_urls(current_url, original)
+            if product_id:
+                try:
+                    return _official_api_product_metadata(product_id, original)
+                except Exception:
+                    # No exponer tokens ni detalles internos de la integración.
+                    pass
             message = (
                 "Mercado Libre rechazó el acceso automático a esta publicación (HTTP 403). "
-                "El enlace puede abrirse en la aplicación, pero el servidor de CONEXIA no "
-                "pudo leer sus datos."
+                "No pudimos recuperar la ficha por la vía oficial; revisá que la cuenta de "
+                "Mercado Libre esté conectada en CONEXIA e intentá nuevamente."
             )
         elif status_code == 429:
             message = (
