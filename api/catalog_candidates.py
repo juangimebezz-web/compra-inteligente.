@@ -253,6 +253,19 @@ def extract_product_metadata(url):
         offers = {}
     raw_price = meta.get("product:price:amount") or meta.get("og:price:amount") or meta.get("price") or offers.get("price") or offers.get("lowPrice") or ""
     price = parse_market_price(raw_price)
+    # Algunas publicaciones omiten el precio estructurado, pero lo incluyen
+    # al final de la descripción Open Graph: "$ 260.999 en Mercado Libre".
+    # Sólo usamos ese formato explícito como respaldo; no inferimos precios
+    # de texto libre, cuotas ni importes sin contexto.
+    description_price_match = None
+    if price is None and description:
+        description_price_match = re.search(
+            r"\\$\\s*([0-9][0-9.,]*)\\s*(?:ARS\\s*)?en\\s+Mercado\\s+Libre\\b",
+            description,
+            flags=re.I,
+        )
+        if description_price_match:
+            price = parse_market_price(description_price_match.group(1))
     currency = (meta.get("product:price:currency") or meta.get("og:price:currency") or offers.get("priceCurrency") or "ARS").upper()
     if not re.fullmatch(r"[A-Z]{3}", currency):
         currency = "ARS"
