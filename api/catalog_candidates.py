@@ -333,8 +333,17 @@ def _official_api_product_metadata(product_id, original_url):
     }
 
 
+def _is_social_profile_url(value):
+    """Identify Mercado Libre social/profile pages, not individual product listings."""
+    path = (urlparse(str(value or "")).path or "").strip("/")
+    parts = [part.casefold() for part in path.split("/") if part]
+    return bool(parts and parts[0] == "social")
+
+
 def extract_product_metadata(url):
     original = _validated_product_url(url)
+    if _is_social_profile_url(original):
+        raise ValueError("Este enlace abre un perfil social de Mercado Libre, no una publicación individual. Pegá el enlace de un producto.")
     current_url = original
     max_redirects = 5
     redirect_statuses = {301, 302, 303, 307, 308}
@@ -354,6 +363,8 @@ def extract_product_metadata(url):
                 if redirect_count >= max_redirects:
                     raise ValueError("El enlace contiene demasiadas redirecciones.")
                 next_url = _validated_product_url(urljoin(current_url, location))
+                if _is_social_profile_url(next_url):
+                    raise ValueError("Este enlace redirige a un perfil social de Mercado Libre, no a una publicación individual. Pegá el enlace del producto.")
                 current_url = next_url
                 continue
             response.raise_for_status()
@@ -406,6 +417,8 @@ def extract_product_metadata(url):
     parser.feed(page_html)
     meta = parser.meta
     canonical = parser.canonical or final_url
+    if _is_social_profile_url(final_url) or _is_social_profile_url(canonical):
+        raise ValueError("Mercado Libre devolvió un perfil social de CONEXIA, no la publicación individual del producto. Pegá el enlace directo del producto.")
 
     # Mercado Libre suele incluir el producto dentro de JSON-LD aunque omita
     # los metadatos Open Graph de precio y categoría.
