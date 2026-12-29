@@ -154,6 +154,44 @@ def _validated_product_url(value):
     return candidate
 
 
+def _schema_text(value):
+    """Return a short human-readable value from common Schema.org shapes."""
+    if isinstance(value, dict):
+        value = value.get("name") or value.get("value") or value.get("@id") or ""
+    if isinstance(value, list):
+        value = ", ".join(filter(None, (_schema_text(item) for item in value)))
+    return re.sub(r"\\s+", " ", str(value or "")).strip()[:160]
+
+
+def _breadcrumb_names(value):
+    names = []
+    def walk(node):
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            types = node.get("@type", [])
+            if isinstance(types, str):
+                types = [types]
+            if any(str(item).lower() == "breadcrumblist" for item in types):
+                elements = node.get("itemListElement", [])
+                if isinstance(elements, list):
+                    for element in elements:
+                        if not isinstance(element, dict):
+                            continue
+                        item = element.get("item") or {}
+                        name = _schema_text(item.get("name") if isinstance(item, dict) else item)
+                        if not name:
+                            name = _schema_text(element.get("name"))
+                        if name and (not names or names[-1].casefold() != name.casefold()):
+                            names.append(name)
+            for key, child in node.items():
+                if key not in {"@context", "itemListElement"}:
+                    walk(child)
+    walk(value)
+    return names
+
+
 def extract_product_metadata(url):
     original = _validated_product_url(url)
     current_url = original
@@ -240,12 +278,36 @@ def extract_product_metadata(url):
     if image:
         image = valid_https(image)
 
-    description = meta.get("og:description") or meta.get("description") or ""
-    structured_category = structured.get("category") or ""
-    if isinstance(structured_category, dict):
-        structured_category = structured_category.get("name") or ""
-    category = (meta.get("product:category") or meta.get("og:category") or meta.get("category") or structured_category or "").strip()
+    description = meta.get("og:description") or meta.get("description") or _schema_text(structured.get("description"))
+    structured_category = _schema_text(structured.get("category"))
+    breadcrumb_names = []
+    for document in parser.jsonld_documents:
+        breadcrumb_names.extend(_breadcrumb_names(document))
+    category_path_parts = []
+    for label in breadcrumb_names:
+        if not category_path_parts or category_path_parts[-1].casefold() != label.casefold():
+            category_path_parts.append(label)
+    category_path = " > ".join(category_path_parts)[:240]
+    category = (meta.get("product:category") or meta.get("og:category") or meta.get("category")
+                or structured_category or (category_path_parts[-1] if category_path_parts else "")).strip()
     category = category[:80] or "Sin categoría"
+    brand = _schema_text(structured.get("brand"))
+    model = _schema_text(structured.get("model"))
+    sku = _schema_text(structured.get("sku"))
+    mpn = _schema_text(structured.get("mpn"))
+    gtin = _schema_text(structured.get("gtin") or structured.get("gtin13") or structured.get("gtin12"))
+    raw_properties = structured.get("additionalProperty") or []
+    if isinstance(raw_properties, dict):
+        raw_properties = [raw_properties]
+    attributes = []
+    if isinstance(raw_properties, list):
+        for prop in raw_properties[:20]:
+            if not isinstance(prop, dict):
+                continue
+            label = _schema_text(prop.get("name"))
+            value = _schema_text(prop.get("value") or prop.get("valueReference"))
+            if label and value:
+                attributes.append({"name": label[:80], "value": value[:120]})
     offers = structured.get("offers") or {}
     if isinstance(offers, list):
         offers = offers[0] if offers else {}
@@ -271,6 +333,8 @@ def extract_product_metadata(url):
         currency = "ARS"
     return {
         "id": product_id, "name": name, "category": category,
+        "category_path": category_path, "brand": brand, "model": model,
+        "sku": sku, "mpn": mpn, "gtin": gtin, "attributes": attributes,
         "description": description[:2000], "price": price,
         "currency": currency, "image": image, "source_url": original,
     }
