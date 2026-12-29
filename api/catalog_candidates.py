@@ -160,7 +160,7 @@ def _schema_text(value):
         value = value.get("name") or value.get("value") or value.get("@id") or ""
     if isinstance(value, list):
         value = ", ".join(filter(None, (_schema_text(item) for item in value)))
-    return re.sub(r"\s+", str(value or "")).strip()[:160]
+    return re.sub(r"\s+", " ", str(value or "")).strip()[:160]
 
 
 def _breadcrumb_names(value):
