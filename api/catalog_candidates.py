@@ -260,7 +260,7 @@ def extract_product_metadata(url):
     description_price_match = None
     if price is None and description:
         description_price_match = re.search(
-            r"\\$\\s*([0-9][0-9.,]*)\\s*(?:ARS\\s*)?en\\s+Mercado\\s+Libre\\b",
+            r"\$\s*([0-9][0-9.,]*)\s*(?:ARS\s*)?en\s+Mercado\s+Libre\b",
             description,
             flags=re.I,
         )
