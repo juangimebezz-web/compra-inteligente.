@@ -77,5 +77,17 @@ class ProductMetadataEnrichmentTests(unittest.TestCase):
         self.assertEqual(str(product["price"]), "49999")
 
 
+    def test_reports_when_mercado_libre_blocks_automated_access(self):
+        import requests
+
+        blocked = MagicMock()
+        blocked.status_code = 403
+        error = requests.HTTPError("403 Client Error", response=blocked)
+        with patch("catalog_candidates.requests.get", side_effect=error):
+            with self.assertRaisesRegex(ValueError, "HTTP 403"):
+                extract_product_metadata("https://meli.la/example")
+
+
+
 if __name__ == "__main__":
     unittest.main()
