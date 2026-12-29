@@ -153,5 +153,43 @@ class ProductMetadataEnrichmentTests(unittest.TestCase):
         self.assertEqual(mocked_get.call_count, 8)
 
 
+    def test_rejects_a_direct_social_profile_url(self):
+        with patch("catalog_candidates.requests.get") as mocked_get:
+            with self.assertRaisesRegex(ValueError, "perfil social"):
+                extract_product_metadata(
+                    "https://www.mercadolibre.com.ar/social/gimenezjuan20220210103525"
+                )
+        mocked_get.assert_not_called()
+
+    def test_rejects_a_short_link_that_redirects_to_a_social_profile(self):
+        redirect = MagicMock()
+        redirect.status_code = 302
+        redirect.headers = {
+            "Location": "https://www.mercadolibre.com.ar/social/gimenezjuan20220210103525"
+        }
+        redirect.close.return_value = None
+        with patch("catalog_candidates.requests.get", return_value=redirect) as mocked_get:
+            with self.assertRaisesRegex(ValueError, "redirige a un perfil social"):
+                extract_product_metadata("https://meli.la/example")
+        self.assertEqual(mocked_get.call_count, 1)
+
+    def test_rejects_social_canonical_even_if_product_metadata_is_present(self):
+        html = """
+        <html><head>
+        <link rel="canonical" href="https://www.mercadolibre.com.ar/social/gimenezjuan20220210103525">
+        <script type="application/ld+json">
+        {"@type":"Product","name":"Pistola de pintar Klugan 400W"}
+        </script>
+        </head></html>
+        """
+        page = MagicMock()
+        page.status_code = 200
+        page.url = "https://www.mercadolibre.com.ar/"
+        page.text = html
+        page.raise_for_status.return_value = None
+        with patch("catalog_candidates.requests.get", return_value=page):
+            with self.assertRaisesRegex(ValueError, "perfil social"):
+                extract_product_metadata("https://meli.la/example")
+
 if __name__ == "__main__":
     unittest.main()
