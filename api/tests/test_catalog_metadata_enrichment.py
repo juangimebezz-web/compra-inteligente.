@@ -124,6 +124,9 @@ class ProductMetadataEnrichmentTests(unittest.TestCase):
             "pictures": [{"secure_url": "https://http2.mlstatic.com/test.jpg"}],
             "attributes": [],
         }
+        sale_price = MagicMock()
+        sale_price.status_code = 200
+        sale_price.json.return_value = {"amount": 45999, "currency_id": "ARS"}
         category = MagicMock()
         category.status_code = 200
         category.json.return_value = {"name": "Herramientas"}
@@ -134,7 +137,7 @@ class ProductMetadataEnrichmentTests(unittest.TestCase):
         with patch("catalog_candidates.oauth.get_access_token", return_value="test-token"), patch(
             "catalog_candidates.requests.get",
             side_effect=[
-                redirect, blocked_error, user_product, search, item, category, description,
+                redirect, blocked_error, user_product, search, item, sale_price, category, description,
             ],
         ) as mocked_get:
             product = extract_product_metadata("https://meli.la/example")
@@ -147,7 +150,7 @@ class ProductMetadataEnrichmentTests(unittest.TestCase):
         self.assertEqual(product["model"], "T-100")
         self.assertEqual(product["description"], "Taladro eléctrico de prueba.")
         self.assertEqual(product["image"], "https://http2.mlstatic.com/test.jpg")
-        self.assertEqual(mocked_get.call_count, 7)
+        self.assertEqual(mocked_get.call_count, 8)
 
 
 if __name__ == "__main__":
