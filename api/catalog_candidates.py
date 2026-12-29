@@ -225,7 +225,35 @@ def extract_product_metadata(url):
     except ValueError:
         raise
     except requests.RequestException as exc:
-        raise ValueError("No pudimos abrir esa publicación de Mercado Libre. Revisá el enlace e intentá otra vez.") from exc
+        # Diferenciar bloqueos y límites del sitio del resto de fallos de red.
+        # Esto evita atribuirle al usuario un enlace incorrecto cuando el servidor
+        # de Mercado Libre rechaza la consulta automatizada.
+        response = getattr(exc, "response", None)
+        status_code = getattr(response, "status_code", None)
+        if status_code == 403:
+            message = (
+                "Mercado Libre rechazó el acceso automático a esta publicación (HTTP 403). "
+                "El enlace puede abrirse en la aplicación, pero el servidor de CONEXIA no "
+                "pudo leer sus datos."
+            )
+        elif status_code == 429:
+            message = (
+                "Mercado Libre limitó temporalmente las consultas (HTTP 429). "
+                "Esperá un momento antes de volver a intentar."
+            )
+        elif status_code == 404:
+            message = "Mercado Libre respondió que la publicación no está disponible (HTTP 404)."
+        elif status_code:
+            message = (
+                f"Mercado Libre no permitió recuperar la publicación (HTTP {status_code}). "
+                "Revisá que siga disponible e intentá más tarde."
+            )
+        else:
+            message = (
+                "No pudimos completar la conexión con Mercado Libre. "
+                "Revisá tu conexión e intentá otra vez."
+            )
+        raise ValueError(message) from exc
 
     parser = ProductMetadataParser()
     parser.feed(page_html)
