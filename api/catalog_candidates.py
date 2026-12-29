@@ -298,7 +298,18 @@ def _official_api_product_metadata(product_id, original_url):
     name = str(item.get("title") or user_product.get("name") or "").strip()
     if not name:
         raise ValueError("Mercado Libre no devolvió el nombre del producto.")
-    price = parse_market_price(item.get("price"))
+    price_data = {}
+    try:
+        price_response = requests.get(
+            f"{api_root}/items/{item_id}/sale_price",
+            params={"context": "channel_marketplace"},
+            headers=headers, timeout=10,
+        )
+        price_response.raise_for_status()
+        price_data = price_response.json()
+    except (requests.RequestException, ValueError, TypeError):
+        pass
+    price = parse_market_price(price_data.get("amount") or item.get("price"))
     product_attributes = [
         {"name": key.replace("_", " ").title(), "value": value}
         for key, value in attributes.items()
@@ -316,7 +327,7 @@ def _official_api_product_metadata(product_id, original_url):
         "attributes": product_attributes,
         "description": description[:2000],
         "price": price,
-        "currency": str(item.get("currency_id") or "ARS").upper(),
+        "currency": str(price_data.get("currency_id") or item.get("currency_id") or "ARS").upper(),
         "image": image,
         "source_url": original_url,
     }
