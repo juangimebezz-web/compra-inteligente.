@@ -255,7 +255,7 @@ class CandidateRoutesTests(unittest.TestCase):
         </head></html>
         """
         response_page = MagicMock()
-        response_page.url = "https://www.mercadolibre.com.ar/social/example"
+        response_page.url = "https://www.mercadolibre.com.ar/p/MLA123456789"
         response_page.text = html
         response_page.raise_for_status.return_value = None
         with patch("catalog_candidates.requests.get", return_value=response_page):
