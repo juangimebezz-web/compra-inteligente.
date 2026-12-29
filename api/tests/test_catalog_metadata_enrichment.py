@@ -137,7 +137,7 @@ class ProductMetadataEnrichmentTests(unittest.TestCase):
         with patch("catalog_candidates.oauth.get_access_token", return_value="test-token"), patch(
             "catalog_candidates.requests.get",
             side_effect=[
-                redirect, blocked_error, user_product, search, item, sale_price, category, description,
+                redirect, blocked_error, user_product, search, item, category, description, sale_price,
             ],
         ) as mocked_get:
             product = extract_product_metadata("https://meli.la/example")
