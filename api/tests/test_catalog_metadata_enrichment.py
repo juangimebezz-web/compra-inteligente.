@@ -191,5 +191,40 @@ class ProductMetadataEnrichmentTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "perfil social"):
                 extract_product_metadata("https://meli.la/example")
 
+    def test_uses_argentine_browser_headers_to_resolve_short_links(self):
+        redirect = MagicMock()
+        redirect.status_code = 302
+        redirect.headers = {
+            "Location": "https://www.mercadolibre.com.ar/p/MLA123456789"
+        }
+        redirect.close.return_value = None
+        page = MagicMock()
+        page.status_code = 200
+        page.url = "https://www.mercadolibre.com.ar/p/MLA123456789"
+        page.headers = {}
+        page.text = """
+        <html><head>
+        <script type="application/ld+json">
+        {"@type":"Product","name":"Espejo LED de prueba",
+         "offers":{"price":"66929.03","priceCurrency":"ARS"}}
+        </script>
+        </head></html>
+        """
+        page.raise_for_status.return_value = None
+
+        with patch(
+            "catalog_candidates.requests.get",
+            side_effect=[redirect, page],
+        ) as mocked_get:
+            product = extract_product_metadata("https://meli.la/example")
+
+        headers = mocked_get.call_args_list[0].kwargs["headers"]
+        self.assertIn("Chrome/", headers["User-Agent"])
+        self.assertIn("es-AR", headers["Accept-Language"])
+        self.assertEqual(product["id"], "MLA123456789")
+        self.assertEqual(product["name"], "Espejo LED de prueba")
+        self.assertEqual(str(product["price"]), "66929.03")
+
+
 if __name__ == "__main__":
     unittest.main()
