@@ -13,7 +13,16 @@ import catalog_import
 bp = Blueprint("catalog_candidates", __name__)
 AFFILIATE_HOSTS = {"meli.la", "mercadolibre.com.ar", "www.mercadolibre.com.ar", "articulo.mercadolibre.com.ar"}
 PRODUCT_HOSTS = {"meli.la", "mercadolibre.com.ar", "www.mercadolibre.com.ar", "articulo.mercadolibre.com.ar"}
-PRODUCT_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CompraInteligente/1.0)", "Accept": "text/html,application/xhtml+xml"}
+# Mercado Libre puede resolver los enlaces cortos de forma distinta para clientes automatizados.
+# Usamos cabeceras de navegador y preferencia regional argentina para obtener la misma
+# resolución de destino que ve una persona en el navegador, sin aceptar dominios externos.
+PRODUCT_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "es-AR,es;q=0.9,en;q=0.8",
+    "Cache-Control": "no-cache",
+}
 
 class ProductMetadataParser(HTMLParser):
     def __init__(self):
